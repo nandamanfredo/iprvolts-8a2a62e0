@@ -1,18 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Navbar } from "@/components/Navbar";
-import { Hero } from "@/components/Hero";
-import { Ministries } from "@/components/Ministries";
-import { Features, AnalyticsPreview } from "@/components/Features";
-import { Testimonials } from "@/components/Testimonials";
-import { CTA, Footer } from "@/components/CTA";
+import { Navbar } from "@/components/landing/Navbar";
+import { Hero } from "@/components/landing/Hero";
+import { Ministries } from "@/components/landing/Ministries";
+import { Features } from "@/components/landing/Features";
+import { DashboardPreview } from "@/components/landing/Dashboard";
+import { Testimonials } from "@/components/landing/Testimonials";
+import { CTA, Footer } from "@/components/landing/CTA";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "14ª IPR Volunteers — Care for People, Organize Ministry" },
-      { name: "description", content: "Volunteer management platform for the 14ª Igreja Presbiteriana Renovada — scheduling, communication, worship, and care in one place." },
+      { title: "14ª IPR Volunteers — Cuidamos de pessoas" },
+      { name: "description", content: "Plataforma da 14ª Igreja Presbiteriana Renovada para gestão de voluntários: escalas automáticas, WhatsApp, ministérios e cuidado pastoral." },
       { property: "og:title", content: "14ª IPR Volunteers" },
-      { property: "og:description", content: "Manage church ministries, schedules, communication, and volunteer engagement from one place." },
+      { property: "og:description", content: "Mais do que escalar voluntários, cuidamos de pessoas." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/" },
     ],
@@ -29,7 +30,7 @@ function Index() {
         <Hero />
         <Ministries />
         <Features />
-        <AnalyticsPreview />
+        <DashboardPreview />
         <Testimonials />
         <CTA />
       </main>
