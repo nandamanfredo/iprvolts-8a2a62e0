@@ -14,16 +14,184 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      availability: {
+        Row: {
+          blocked_dates: string[]
+          id: string
+          notes: string | null
+          updated_at: string
+          user_id: string
+          weekdays: number[]
+        }
+        Insert: {
+          blocked_dates?: string[]
+          id?: string
+          notes?: string | null
+          updated_at?: string
+          user_id: string
+          weekdays?: number[]
+        }
+        Update: {
+          blocked_dates?: string[]
+          id?: string
+          notes?: string | null
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      ministries: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          leader_id: string | null
+          name: string
+          slug: Database["public"]["Enums"]["ministry_slug"]
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          leader_id?: string | null
+          name: string
+          slug: Database["public"]["Enums"]["ministry_slug"]
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          leader_id?: string | null
+          name?: string
+          slug?: Database["public"]["Enums"]["ministry_slug"]
+        }
+        Relationships: []
+      }
+      ministry_members: {
+        Row: {
+          id: string
+          joined_at: string
+          ministry_id: string
+          role_in_ministry: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          ministry_id: string
+          role_in_ministry?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          ministry_id?: string
+          role_in_ministry?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ministry_members_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          birth_date: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id: string
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_primary_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "lider" | "voluntario"
+      ministry_slug:
+        | "louvor"
+        | "midia"
+        | "infantil"
+        | "recepcao"
+        | "intercessao"
+        | "acolhimento"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +318,16 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "lider", "voluntario"],
+      ministry_slug: [
+        "louvor",
+        "midia",
+        "infantil",
+        "recepcao",
+        "intercessao",
+        "acolhimento",
+      ],
+    },
   },
 } as const
