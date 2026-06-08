@@ -1,0 +1,340 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth, type AppRole } from "@/hooks/useAuth";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/dashboard/voluntarios")({
+  component: VoluntariosPage,
+});
+
+type Profile = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+};
+type RoleRow = { id: string; user_id: string; role: AppRole };
+type Ministry = { id: string; name: string; emoji: string | null; color: string | null };
+type MemberRow = { id: string; user_id: string; ministry_id: string };
+
+async function fetchAll() {
+  const [p, r, m, mm] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, email, phone, whatsapp, avatar_url, bio").order("full_name"),
+    supabase.from("user_roles").select("id, user_id, role"),
+    supabase.from("ministries").select("id, name, emoji, color"),
+    supabase.from("ministry_members").select("id, user_id, ministry_id"),
+  ]);
+  if (p.error) throw p.error;
+  if (r.error) throw r.error;
+  if (m.error) throw m.error;
+  if (mm.error) throw mm.error;
+  return {
+    profiles: (p.data ?? []) as Profile[],
+    roles: (r.data ?? []) as RoleRow[],
+    ministries: (m.data ?? []) as Ministry[],
+    members: (mm.data ?? []) as MemberRow[],
+  };
+}
+
+const rolePriority: Record<AppRole, number> = { admin: 1, lider: 2, voluntario: 3 };
+const roleLabel: Record<AppRole, string> = { admin: "Administrador", lider: "Líder", voluntario: "Voluntário" };
+const roleBadgeClass: Record<AppRole, string> = {
+  admin: "bg-brand text-brand-foreground",
+  lider: "bg-accent text-accent-foreground",
+  voluntario: "bg-secondary text-secondary-foreground",
+};
+
+function VoluntariosPage() {
+  const { role: myRole } = useAuth();
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ["volunteers-all"], queryFn: fetchAll });
+  const [search, setSearch] = useState("");
+  const [filterRole, setFilterRole] = useState<"all" | AppRole>("all");
+  const [filterMin, setFilterMin] = useState<string>("all");
+  const [selected, setSelected] = useState<Profile | null>(null);
+
+  const isAdmin = myRole === "admin";
+  const canManage = myRole === "admin" || myRole === "lider";
+
+  const rolesByUser = useMemo(() => {
+    const map = new Map<string, AppRole>();
+    data?.roles.forEach((r) => {
+      const cur = map.get(r.user_id);
+      if (!cur || rolePriority[r.role] < rolePriority[cur]) map.set(r.user_id, r.role);
+    });
+    return map;
+  }, [data]);
+
+  const ministriesByUser = useMemo(() => {
+    const map = new Map<string, Ministry[]>();
+    if (!data) return map;
+    const byId = new Map(data.ministries.map((m) => [m.id, m]));
+    data.members.forEach((mm) => {
+      const min = byId.get(mm.ministry_id);
+      if (!min) return;
+      const arr = map.get(mm.user_id) ?? [];
+      arr.push(min);
+      map.set(mm.user_id, arr);
+    });
+    return map;
+  }, [data]);
+
+  const filtered = useMemo(() => {
+    if (!data) return [];
+    const q = search.trim().toLowerCase();
+    return data.profiles.filter((p) => {
+      if (q && !`${p.full_name} ${p.email ?? ""}`.toLowerCase().includes(q)) return false;
+      if (filterRole !== "all" && (rolesByUser.get(p.id) ?? "voluntario") !== filterRole) return false;
+      if (filterMin !== "all") {
+        const list = ministriesByUser.get(p.id) ?? [];
+        if (!list.some((m) => m.id === filterMin)) return false;
+      }
+      return true;
+    });
+  }, [data, search, filterRole, filterMin, rolesByUser, ministriesByUser]);
+
+  const changeRole = useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: AppRole }) => {
+      // Remove all existing roles then insert the new one (primary role model)
+      const del = await supabase.from("user_roles").delete().eq("user_id", userId);
+      if (del.error) throw del.error;
+      const ins = await supabase.from("user_roles").insert({ user_id: userId, role: newRole });
+      if (ins.error) throw ins.error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["volunteers-all"] });
+      toast.success("Papel atualizado");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (isLoading || !data) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+      </div>
+    );
+  }
+
+  const stats = {
+    total: data.profiles.length,
+    admins: [...rolesByUser.values()].filter((r) => r === "admin").length,
+    lideres: [...rolesByUser.values()].filter((r) => r === "lider").length,
+    voluntarios: data.profiles.length - [...rolesByUser.values()].filter((r) => r !== "voluntario").length,
+  };
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-display text-3xl font-bold">Voluntários</h1>
+        <p className="mt-1 text-muted-foreground">
+          {isAdmin
+            ? "Gerencie toda a equipe: papéis, ministérios e contato."
+            : "Veja a equipe da 14ª IPR organizada por ministério."}
+        </p>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-4">
+        <StatCard label="Total" value={stats.total} icon={UserIcon} />
+        <StatCard label="Administradores" value={stats.admins} icon={Shield} />
+        <StatCard label="Líderes" value={stats.lideres} icon={Crown} />
+        <StatCard label="Voluntários" value={stats.voluntarios} icon={Heart} />
+      </div>
+
+      <div className="flex flex-wrap gap-3 rounded-2xl border border-border bg-card p-4">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome ou e-mail..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Select value={filterRole} onValueChange={(v) => setFilterRole(v as typeof filterRole)}>
+          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os papéis</SelectItem>
+            <SelectItem value="admin">Administradores</SelectItem>
+            <SelectItem value="lider">Líderes</SelectItem>
+            <SelectItem value="voluntario">Voluntários</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterMin} onValueChange={setFilterMin}>
+          <SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os ministérios</SelectItem>
+            {data.ministries.map((m) => (
+              <SelectItem key={m.id} value={m.id}>{m.emoji} {m.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        {filtered.length === 0 ? (
+          <p className="p-10 text-center text-sm text-muted-foreground">Nenhum voluntário encontrado.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {filtered.map((p) => {
+              const r = rolesByUser.get(p.id) ?? "voluntario";
+              const mins = ministriesByUser.get(p.id) ?? [];
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5">
+                  <div
+                    className="flex h-11 w-11 items-center justify-center rounded-full font-display font-bold text-brand-foreground"
+                    style={{ background: "var(--gradient-brand)" }}
+                  >
+                    {(p.full_name || "?").charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{p.full_name || "—"}</span>
+                      <Badge className={roleBadgeClass[r]}>{roleLabel[r]}</Badge>
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">{p.email}</div>
+                  </div>
+                  <div className="hidden flex-wrap gap-1 md:flex">
+                    {mins.slice(0, 3).map((m) => (
+                      <Badge key={m.id} variant="outline" className="font-normal">
+                        <span className="mr-1">{m.emoji}</span> {m.name}
+                      </Badge>
+                    ))}
+                    {mins.length > 3 && <Badge variant="outline">+{mins.length - 3}</Badge>}
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setSelected(p)}>
+                    {canManage ? "Gerenciar" : "Ver"}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <VolunteerDialog
+        profile={selected}
+        currentRole={selected ? (rolesByUser.get(selected.id) ?? "voluntario") : "voluntario"}
+        ministries={selected ? ministriesByUser.get(selected.id) ?? [] : []}
+        isAdmin={isAdmin}
+        onClose={() => setSelected(null)}
+        onChangeRole={(newRole) =>
+          selected && changeRole.mutate({ userId: selected.id, newRole })
+        }
+      />
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon: Icon }: { label: string; value: number; icon: typeof UserIcon }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between">
+        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
+        <Icon className="h-4 w-4 text-brand" />
+      </div>
+      <div className="mt-2 font-display text-3xl font-bold">{value}</div>
+    </div>
+  );
+}
+
+function VolunteerDialog({
+  profile,
+  currentRole,
+  ministries,
+  isAdmin,
+  onClose,
+  onChangeRole,
+}: {
+  profile: Profile | null;
+  currentRole: AppRole;
+  ministries: Ministry[];
+  isAdmin: boolean;
+  onClose: () => void;
+  onChangeRole: (r: AppRole) => void;
+}) {
+  if (!profile) return null;
+  const wa = (profile.whatsapp || profile.phone || "").replace(/\D/g, "");
+
+  return (
+    <Dialog open={!!profile} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <div
+              className="flex h-12 w-12 items-center justify-center rounded-full font-display text-lg font-bold text-brand-foreground"
+              style={{ background: "var(--gradient-brand)" }}
+            >
+              {(profile.full_name || "?").charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div className="font-display text-xl">{profile.full_name}</div>
+              <Badge className={`${roleBadgeClass[currentRole]} mt-1`}>{roleLabel[currentRole]}</Badge>
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {profile.bio && <p className="text-sm text-muted-foreground">{profile.bio}</p>}
+
+          <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
+            <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {profile.email || "—"}</div>
+            <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone || profile.whatsapp || "—"}</div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ministérios</div>
+            {ministries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ainda não está em nenhum ministério.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {ministries.map((m) => (
+                  <Badge key={m.id} variant="outline" className="font-normal">
+                    <span className="mr-1">{m.emoji}</span> {m.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {isAdmin && (
+            <div>
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Alterar papel</Label>
+              <Select value={currentRole} onValueChange={(v) => onChangeRole(v as AppRole)}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="voluntario">Voluntário</SelectItem>
+                  <SelectItem value="lider">Líder</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          {wa && (
+            <Button asChild variant="outline">
+              <a href={`https://wa.me/${wa.startsWith("55") ? wa : "55" + wa}`} target="_blank" rel="noreferrer">
+                WhatsApp
+              </a>
+            </Button>
+          )}
+          <Button onClick={onClose}>Fechar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

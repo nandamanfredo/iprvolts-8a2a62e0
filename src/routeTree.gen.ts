@@ -13,6 +13,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardVoluntariosRouteImport } from './routes/dashboard.voluntarios'
 import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
 
@@ -36,6 +37,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardVoluntariosRoute = DashboardVoluntariosRouteImport.update({
+  id: '/voluntarios',
+  path: '/voluntarios',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardMinisteriosRoute = DashboardMinisteriosRouteImport.update({
   id: '/ministerios',
   path: '/ministerios',
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
+  '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
+  '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
+  '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/$section'
     | '/dashboard/ministerios'
+    | '/dashboard/voluntarios'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard/$section'
     | '/dashboard/ministerios'
+    | '/dashboard/voluntarios'
     | '/dashboard'
   id:
     | '__root__'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/$section'
     | '/dashboard/ministerios'
+    | '/dashboard/voluntarios'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -133,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/voluntarios': {
+      id: '/dashboard/voluntarios'
+      path: '/voluntarios'
+      fullPath: '/dashboard/voluntarios'
+      preLoaderRoute: typeof DashboardVoluntariosRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/ministerios': {
       id: '/dashboard/ministerios'
       path: '/ministerios'
@@ -153,12 +172,14 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardSectionRoute: typeof DashboardSectionRoute
   DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
+  DashboardVoluntariosRoute: typeof DashboardVoluntariosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSectionRoute: DashboardSectionRoute,
   DashboardMinisteriosRoute: DashboardMinisteriosRoute,
+  DashboardVoluntariosRoute: DashboardVoluntariosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 
@@ -174,3 +195,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
