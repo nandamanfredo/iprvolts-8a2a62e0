@@ -13,6 +13,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -35,6 +36,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardMinisteriosRoute = DashboardMinisteriosRouteImport.update({
+  id: '/ministerios',
+  path: '/ministerios',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardSectionRoute = DashboardSectionRouteImport.update({
   id: '/$section',
   path: '/$section',
@@ -46,12 +52,14 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -60,6 +68,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -69,15 +78,22 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard'
     | '/dashboard/$section'
+    | '/dashboard/ministerios'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/dashboard/$section' | '/dashboard'
+  to:
+    | '/'
+    | '/auth'
+    | '/dashboard/$section'
+    | '/dashboard/ministerios'
+    | '/dashboard'
   id:
     | '__root__'
     | '/'
     | '/auth'
     | '/dashboard'
     | '/dashboard/$section'
+    | '/dashboard/ministerios'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -117,6 +133,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/ministerios': {
+      id: '/dashboard/ministerios'
+      path: '/ministerios'
+      fullPath: '/dashboard/ministerios'
+      preLoaderRoute: typeof DashboardMinisteriosRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/$section': {
       id: '/dashboard/$section'
       path: '/$section'
@@ -129,11 +152,13 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardSectionRoute: typeof DashboardSectionRoute
+  DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSectionRoute: DashboardSectionRoute,
+  DashboardMinisteriosRoute: DashboardMinisteriosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 
@@ -149,3 +174,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
