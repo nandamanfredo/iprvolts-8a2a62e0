@@ -84,6 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "14ª IPR Volunteers" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:title", content: "14ª IPR Volunteers" },
+      { name: "twitter:title", content: "14ª IPR Volunteers" },
+      { property: "og:description", content: "Volunteer management for the 14ª Igreja Presbiteriana Renovada." },
+      { name: "twitter:description", content: "Volunteer management for the 14ª Igreja Presbiteriana Renovada." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/950e4c62-c903-4d0b-a662-5d9fb3abf7a7/id-preview-964e5844--72783a66-520b-40a1-adaa-970041b26cf6.lovable.app-1780924547183.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/950e4c62-c903-4d0b-a662-5d9fb3abf7a7/id-preview-964e5844--72783a66-520b-40a1-adaa-970041b26cf6.lovable.app-1780924547183.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
