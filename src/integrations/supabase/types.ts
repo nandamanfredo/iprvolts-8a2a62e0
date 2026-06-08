@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          ministry_id: string | null
+          send_whatsapp: boolean
+          title: string
+          updated_at: string
+          whatsapp_sent_at: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ministry_id?: string | null
+          send_whatsapp?: boolean
+          title: string
+          updated_at?: string
+          whatsapp_sent_at?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ministry_id?: string | null
+          send_whatsapp?: boolean
+          title?: string
+          updated_at?: string
+          whatsapp_sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       availability: {
         Row: {
           blocked_dates: string[]
@@ -38,6 +82,45 @@ export type Database = {
           updated_at?: string
           user_id?: string
           weekdays?: number[]
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_at: string | null
+          event_type: string
+          id: string
+          location: string | null
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          event_type?: string
+          id?: string
+          location?: string | null
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          event_type?: string
+          id?: string
+          location?: string | null
+          starts_at?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -145,6 +228,95 @@ export type Database = {
         }
         Relationships: []
       }
+      schedule_assignments: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          responded_at: string | null
+          role_in_schedule: string | null
+          schedule_id: string
+          status: Database["public"]["Enums"]["assignment_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          responded_at?: string | null
+          role_in_schedule?: string | null
+          schedule_id: string
+          status?: Database["public"]["Enums"]["assignment_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          responded_at?: string | null
+          role_in_schedule?: string | null
+          schedule_id?: string
+          status?: Database["public"]["Enums"]["assignment_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_assignments_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string
+          id: string
+          ministry_id: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          id?: string
+          ministry_id: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          id?: string
+          ministry_id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedules_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedules_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -166,6 +338,60 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_messages: {
+        Row: {
+          body: string
+          created_at: string
+          error: string | null
+          id: string
+          provider_message_id: string | null
+          related_announcement_id: string | null
+          related_assignment_id: string | null
+          status: string
+          to_phone: string
+          user_id: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          provider_message_id?: string | null
+          related_announcement_id?: string | null
+          related_assignment_id?: string | null
+          status?: string
+          to_phone: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          provider_message_id?: string | null
+          related_announcement_id?: string | null
+          related_assignment_id?: string | null
+          status?: string
+          to_phone?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_related_announcement_id_fkey"
+            columns: ["related_announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_related_assignment_id_fkey"
+            columns: ["related_assignment_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -185,6 +411,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "lider" | "voluntario"
+      assignment_status: "convocado" | "confirmado" | "recusado" | "substituido"
       ministry_slug:
         | "louvor"
         | "midia"
@@ -320,6 +547,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "lider", "voluntario"],
+      assignment_status: ["convocado", "confirmado", "recusado", "substituido"],
       ministry_slug: [
         "louvor",
         "midia",
