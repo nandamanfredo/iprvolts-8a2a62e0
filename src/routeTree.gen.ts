@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardVoluntariosRouteImport } from './routes/dashboard.voluntarios'
 import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
+import { Route as DashboardEscalasRouteImport } from './routes/dashboard.escalas'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -47,6 +48,11 @@ const DashboardMinisteriosRoute = DashboardMinisteriosRouteImport.update({
   path: '/ministerios',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardEscalasRoute = DashboardEscalasRouteImport.update({
+  id: '/escalas',
+  path: '/escalas',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardSectionRoute = DashboardSectionRouteImport.update({
   id: '/$section',
   path: '/$section',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
+  '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard'
     | '/dashboard/$section'
+    | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/voluntarios'
     | '/dashboard/'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/dashboard/$section'
+    | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/voluntarios'
     | '/dashboard'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard'
     | '/dashboard/$section'
+    | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/voluntarios'
     | '/dashboard/'
@@ -159,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMinisteriosRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/escalas': {
+      id: '/dashboard/escalas'
+      path: '/escalas'
+      fullPath: '/dashboard/escalas'
+      preLoaderRoute: typeof DashboardEscalasRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/$section': {
       id: '/dashboard/$section'
       path: '/$section'
@@ -171,6 +190,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardSectionRoute: typeof DashboardSectionRoute
+  DashboardEscalasRoute: typeof DashboardEscalasRoute
   DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
   DashboardVoluntariosRoute: typeof DashboardVoluntariosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -178,6 +198,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSectionRoute: DashboardSectionRoute,
+  DashboardEscalasRoute: DashboardEscalasRoute,
   DashboardMinisteriosRoute: DashboardMinisteriosRoute,
   DashboardVoluntariosRoute: DashboardVoluntariosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
