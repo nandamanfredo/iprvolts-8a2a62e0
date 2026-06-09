@@ -133,7 +133,7 @@ export type Database = {
           id: string
           leader_id: string | null
           name: string
-          slug: Database["public"]["Enums"]["ministry_slug"]
+          slug: string
         }
         Insert: {
           color?: string | null
@@ -143,7 +143,7 @@ export type Database = {
           id?: string
           leader_id?: string | null
           name: string
-          slug: Database["public"]["Enums"]["ministry_slug"]
+          slug: string
         }
         Update: {
           color?: string | null
@@ -153,7 +153,7 @@ export type Database = {
           id?: string
           leader_id?: string | null
           name?: string
-          slug?: Database["public"]["Enums"]["ministry_slug"]
+          slug?: string
         }
         Relationships: []
       }
@@ -162,6 +162,7 @@ export type Database = {
           id: string
           joined_at: string
           ministry_id: string
+          position_id: string | null
           role_in_ministry: string | null
           user_id: string
         }
@@ -169,6 +170,7 @@ export type Database = {
           id?: string
           joined_at?: string
           ministry_id: string
+          position_id?: string | null
           role_in_ministry?: string | null
           user_id: string
         }
@@ -176,12 +178,58 @@ export type Database = {
           id?: string
           joined_at?: string
           ministry_id?: string
+          position_id?: string | null
           role_in_ministry?: string | null
           user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "ministry_members_ministry_id_fkey"
+            columns: ["ministry_id"]
+            isOneToOne: false
+            referencedRelation: "ministries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_members_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "ministry_positions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ministry_positions: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          ministry_id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          ministry_id: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          ministry_id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ministry_positions_ministry_id_fkey"
             columns: ["ministry_id"]
             isOneToOne: false
             referencedRelation: "ministries"
@@ -233,6 +281,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
+          position_id: string | null
           responded_at: string | null
           role_in_schedule: string | null
           schedule_id: string
@@ -244,6 +293,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          position_id?: string | null
           responded_at?: string | null
           role_in_schedule?: string | null
           schedule_id: string
@@ -255,6 +305,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          position_id?: string | null
           responded_at?: string | null
           role_in_schedule?: string | null
           schedule_id?: string
@@ -263,6 +314,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "schedule_assignments_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "ministry_positions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "schedule_assignments_schedule_id_fkey"
             columns: ["schedule_id"]
