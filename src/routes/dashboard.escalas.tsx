@@ -74,23 +74,27 @@ type Assignment = {
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
 type MinistryMember = { id: string; ministry_id: string; user_id: string };
 
+type Position = { id: string; ministry_id: string; name: string; sort_order: number };
+
 async function fetchAll() {
-  const [e, s, a, m, p, mm] = await Promise.all([
+  const [e, s, a, m, p, mm, pos] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url"),
-    supabase.from("ministry_members").select("id, ministry_id, user_id"),
+    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id"),
+    supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
   ]);
-  for (const r of [e, s, a, m, p, mm]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, p, mm, pos]) if (r.error) throw r.error;
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
     profiles: (p.data ?? []) as Profile[],
-    ministryMembers: (mm.data ?? []) as MinistryMember[],
+    ministryMembers: (mm.data ?? []) as (MinistryMember & { position_id: string | null })[],
+    positions: (pos.data ?? []) as Position[],
   };
 }
 
@@ -690,15 +694,23 @@ function ManageAssignmentsDialog({
   const suggested = data.profiles.filter((p) => memberIds.includes(p.id) && !assignedIds.has(p.id));
   const others = data.profiles.filter((p) => !memberIds.includes(p.id) && !assignedIds.has(p.id));
 
-  const [roleInSchedule, setRoleInSchedule] = useState("");
+  const [positionId, setPositionId] = useState<string>("");
+  const ministryPositions = data.positions.filter(
+    (p) => p.ministry_id === schedule?.ministry_id,
+  );
+  const positionName = (id: string | null | undefined) =>
+    id ? ministryPositions.find((p) => p.id === id)?.name ?? null : null;
 
-  const addAssign = async (userId: string) => {
+  const addAssign = async (userId: string, suggestedPositionId?: string | null) => {
     if (!scheduleId) return;
+    const finalPos = positionId || suggestedPositionId || null;
+    const finalLabel = positionName(finalPos);
     const { error } = await supabase.from("schedule_assignments").insert({
       schedule_id: scheduleId,
       user_id: userId,
       status: "convocado",
-      role_in_schedule: roleInSchedule || null,
+      position_id: finalPos,
+      role_in_schedule: finalLabel,
     });
     if (error) {
       toast.error(error.message);
@@ -726,22 +738,34 @@ function ManageAssignmentsDialog({
             {ministry?.emoji} Gerenciar — {ministry?.name}
           </DialogTitle>
           <DialogDescription>
-            Convoque voluntários e defina a função de cada um na escala.
+            Convoque voluntários e defina o cargo de cada um na escala.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-2">
           <div>
-            <Label>Função (opcional)</Label>
-            <Input
-              value={roleInSchedule}
-              onChange={(e) => setRoleInSchedule(e.target.value)}
-              placeholder="Ex: vocal, baterista, recepcionista"
-            />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Aplicada ao próximo voluntário convocado.
-            </p>
+            <Label>Cargo para o próximo convocado</Label>
+            {ministryPositions.length === 0 ? (
+              <p className="mt-1 rounded-md border border-dashed p-2 text-xs text-muted-foreground">
+                Este ministério não tem cargos cadastrados. Adicione na página de Ministérios.
+              </p>
+            ) : (
+              <Select value={positionId || "auto"} onValueChange={(v) => setPositionId(v === "auto" ? "" : v)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Usar o cargo do membro" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Usar o cargo do membro</SelectItem>
+                  {ministryPositions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
+
 
           <div>
             <h4 className="text-sm font-semibold">
@@ -780,17 +804,33 @@ function ManageAssignmentsDialog({
                 Membros do ministério ({suggested.length})
               </h4>
               <div className="mt-2 space-y-2">
-                {suggested.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
-                  >
-                    <span>{p.full_name}</span>
-                    <Button size="sm" variant="outline" onClick={() => addAssign(p.id)}>
-                      Convocar
-                    </Button>
-                  </div>
-                ))}
+                {suggested.map((p) => {
+                  const mm = data.ministryMembers.find(
+                    (x) => x.user_id === p.id && x.ministry_id === schedule?.ministry_id,
+                  );
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
+                    >
+                      <div>
+                        <div className="font-medium">{p.full_name}</div>
+                        {mm?.position_id && (
+                          <div className="text-xs text-muted-foreground">
+                            {positionName(mm.position_id)}
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => addAssign(p.id, mm?.position_id)}
+                      >
+                        Convocar
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
