@@ -74,23 +74,27 @@ type Assignment = {
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
 type MinistryMember = { id: string; ministry_id: string; user_id: string };
 
+type Position = { id: string; ministry_id: string; name: string; sort_order: number };
+
 async function fetchAll() {
-  const [e, s, a, m, p, mm] = await Promise.all([
+  const [e, s, a, m, p, mm, pos] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url"),
-    supabase.from("ministry_members").select("id, ministry_id, user_id"),
+    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id"),
+    supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
   ]);
-  for (const r of [e, s, a, m, p, mm]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, p, mm, pos]) if (r.error) throw r.error;
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
     profiles: (p.data ?? []) as Profile[],
-    ministryMembers: (mm.data ?? []) as MinistryMember[],
+    ministryMembers: (mm.data ?? []) as (MinistryMember & { position_id: string | null })[],
+    positions: (pos.data ?? []) as Position[],
   };
 }
 
