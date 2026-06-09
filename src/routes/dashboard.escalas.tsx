@@ -804,17 +804,33 @@ function ManageAssignmentsDialog({
                 Membros do ministério ({suggested.length})
               </h4>
               <div className="mt-2 space-y-2">
-                {suggested.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
-                  >
-                    <span>{p.full_name}</span>
-                    <Button size="sm" variant="outline" onClick={() => addAssign(p.id)}>
-                      Convocar
-                    </Button>
-                  </div>
-                ))}
+                {suggested.map((p) => {
+                  const mm = data.ministryMembers.find(
+                    (x) => x.user_id === p.id && x.ministry_id === schedule?.ministry_id,
+                  );
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
+                    >
+                      <div>
+                        <div className="font-medium">{p.full_name}</div>
+                        {mm?.position_id && (
+                          <div className="text-xs text-muted-foreground">
+                            {positionName(mm.position_id)}
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => addAssign(p.id, mm?.position_id)}
+                      >
+                        Convocar
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
