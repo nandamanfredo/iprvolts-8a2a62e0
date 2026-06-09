@@ -750,12 +750,12 @@ function ManageAssignmentsDialog({
                 Este ministério não tem cargos cadastrados. Adicione na página de Ministérios.
               </p>
             ) : (
-              <Select value={positionId} onValueChange={setPositionId}>
+              <Select value={positionId || "auto"} onValueChange={(v) => setPositionId(v === "auto" ? "" : v)}>
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Usar o cargo do membro" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Usar o cargo do membro</SelectItem>
+                  <SelectItem value="auto">Usar o cargo do membro</SelectItem>
                   {ministryPositions.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
