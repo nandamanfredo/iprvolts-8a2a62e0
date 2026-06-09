@@ -694,15 +694,23 @@ function ManageAssignmentsDialog({
   const suggested = data.profiles.filter((p) => memberIds.includes(p.id) && !assignedIds.has(p.id));
   const others = data.profiles.filter((p) => !memberIds.includes(p.id) && !assignedIds.has(p.id));
 
-  const [roleInSchedule, setRoleInSchedule] = useState("");
+  const [positionId, setPositionId] = useState<string>("");
+  const ministryPositions = data.positions.filter(
+    (p) => p.ministry_id === schedule?.ministry_id,
+  );
+  const positionName = (id: string | null | undefined) =>
+    id ? ministryPositions.find((p) => p.id === id)?.name ?? null : null;
 
-  const addAssign = async (userId: string) => {
+  const addAssign = async (userId: string, suggestedPositionId?: string | null) => {
     if (!scheduleId) return;
+    const finalPos = positionId || suggestedPositionId || null;
+    const finalLabel = positionName(finalPos);
     const { error } = await supabase.from("schedule_assignments").insert({
       schedule_id: scheduleId,
       user_id: userId,
       status: "convocado",
-      role_in_schedule: roleInSchedule || null,
+      position_id: finalPos,
+      role_in_schedule: finalLabel,
     });
     if (error) {
       toast.error(error.message);
@@ -730,22 +738,34 @@ function ManageAssignmentsDialog({
             {ministry?.emoji} Gerenciar — {ministry?.name}
           </DialogTitle>
           <DialogDescription>
-            Convoque voluntários e defina a função de cada um na escala.
+            Convoque voluntários e defina o cargo de cada um na escala.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-2">
           <div>
-            <Label>Função (opcional)</Label>
-            <Input
-              value={roleInSchedule}
-              onChange={(e) => setRoleInSchedule(e.target.value)}
-              placeholder="Ex: vocal, baterista, recepcionista"
-            />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Aplicada ao próximo voluntário convocado.
-            </p>
+            <Label>Cargo para o próximo convocado</Label>
+            {ministryPositions.length === 0 ? (
+              <p className="mt-1 rounded-md border border-dashed p-2 text-xs text-muted-foreground">
+                Este ministério não tem cargos cadastrados. Adicione na página de Ministérios.
+              </p>
+            ) : (
+              <Select value={positionId} onValueChange={setPositionId}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Usar o cargo do membro" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Usar o cargo do membro</SelectItem>
+                  {ministryPositions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
+
 
           <div>
             <h4 className="text-sm font-semibold">
