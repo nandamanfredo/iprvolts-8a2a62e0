@@ -140,13 +140,20 @@ function VoluntariosPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-3xl font-bold">Voluntários</h1>
-        <p className="mt-1 text-muted-foreground">
-          {isAdmin
-            ? "Gerencie toda a equipe: papéis, ministérios e contato."
-            : "Veja a equipe da 14ª IPR organizada por ministério."}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Voluntários</h1>
+          <p className="mt-1 text-muted-foreground">
+            {isAdmin
+              ? "Gerencie toda a equipe: papéis, ministérios e contato."
+              : "Veja a equipe da 14ª IPR organizada por ministério."}
+          </p>
+        </div>
+        {isAdmin && (
+          <Button className="gap-2" onClick={() => setCreating(true)}>
+            <UserPlus className="h-4 w-4" /> Novo voluntário
+          </Button>
+        )}
       </header>
 
       <div className="grid gap-3 sm:grid-cols-4">
