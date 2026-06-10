@@ -472,6 +472,16 @@ function EscalasPage() {
                             <div className="flex gap-2">
                               <Button
                                 size="sm"
+                                variant="secondary"
+                                onClick={() => autoFill.mutate({ scheduleIds: [sch.id] })}
+                                disabled={autoFill.isPending}
+                                className="gap-1"
+                                title="Gerar escala automática"
+                              >
+                                <Wand2 className="h-3.5 w-3.5" /> Auto
+                              </Button>
+                              <Button
+                                size="sm"
                                 variant="outline"
                                 onClick={() => setManageDialog({ open: true, scheduleId: sch.id })}
                                 className="gap-1"
