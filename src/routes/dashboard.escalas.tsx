@@ -897,8 +897,16 @@ function ManageAssignmentsDialog({
                   ))}
                 </SelectContent>
               </Select>
-            )}
           </div>
+
+          <RequiredPositionsEditor
+            scheduleId={scheduleId!}
+            positions={ministryPositions}
+            existing={data.requiredPositions.filter((r) => r.schedule_id === scheduleId)}
+            onChanged={onSaved}
+          />
+
+
 
 
           <div>
