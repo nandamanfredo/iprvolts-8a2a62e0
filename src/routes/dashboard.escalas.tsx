@@ -72,6 +72,7 @@ type Assignment = {
   schedule_id: string;
   user_id: string;
   role_in_schedule: string | null;
+  position_id: string | null;
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
 };
