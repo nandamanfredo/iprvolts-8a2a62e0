@@ -12,6 +12,9 @@ import {
   Trash2,
   UserPlus,
   CalendarPlus,
+  Wand2,
+  Sparkles,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { pickVolunteers, type AutoCtx, type StatRow } from "@/lib/scheduling";
 
 export const Route = createFileRoute("/dashboard/escalas")({
   component: EscalasPage,
@@ -68,33 +72,45 @@ type Assignment = {
   schedule_id: string;
   user_id: string;
   role_in_schedule: string | null;
+  position_id: string | null;
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
-type MinistryMember = { id: string; ministry_id: string; user_id: string };
+type MinistryMember = {
+  id: string;
+  ministry_id: string;
+  user_id: string;
+  position_id: string | null;
+  is_fixed: boolean;
+};
 
 type Position = { id: string; ministry_id: string; name: string; sort_order: number };
+type RequiredPosition = { id: string; schedule_id: string; position_id: string; quantity: number };
 
 async function fetchAll() {
-  const [e, s, a, m, p, mm, pos] = await Promise.all([
+  const [e, s, a, m, p, mm, pos, rp, stats] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url"),
-    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id"),
+    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
+    supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
+    supabase.from("volunteer_service_stats" as never).select("user_id, served_count, last_served_at"),
   ]);
-  for (const r of [e, s, a, m, p, mm, pos]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, p, mm, pos, rp, stats]) if (r.error) throw r.error;
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
     profiles: (p.data ?? []) as Profile[],
-    ministryMembers: (mm.data ?? []) as (MinistryMember & { position_id: string | null })[],
+    ministryMembers: (mm.data ?? []) as MinistryMember[],
     positions: (pos.data ?? []) as Position[],
+    requiredPositions: (rp.data ?? []) as RequiredPosition[],
+    stats: (stats.data ?? []) as { user_id: string; served_count: number; last_served_at: string | null }[],
   };
 }
 
@@ -128,6 +144,7 @@ function EscalasPage() {
   const [manageDialog, setManageDialog] = useState<{ open: boolean; scheduleId?: string }>({
     open: false,
   });
+  const [periodDialog, setPeriodDialog] = useState(false);
 
   // Mutations
   const respond = useMutation({
@@ -181,6 +198,94 @@ function EscalasPage() {
     return m;
   }, [data]);
 
+  // Build auto-fill context from current data
+  const buildCtx = (): AutoCtx => {
+    const stats = new Map<string, StatRow>();
+    data?.stats.forEach((s) =>
+      stats.set(s.user_id, {
+        user_id: s.user_id,
+        count: s.served_count ?? 0,
+        lastAt: s.last_served_at ? new Date(s.last_served_at).getTime() : null,
+      }),
+    );
+    const busyByEvent = new Map<string, Set<string>>();
+    data?.assignments
+      .filter((a) => a.status !== "recusado" && a.status !== "substituido")
+      .forEach((a) => {
+        const sch = data.schedules.find((s) => s.id === a.schedule_id);
+        if (!sch) return;
+        const set = busyByEvent.get(sch.event_id) ?? new Set<string>();
+        set.add(a.user_id);
+        busyByEvent.set(sch.event_id, set);
+      });
+    return {
+      members: (data?.ministryMembers ?? []).map((m) => ({
+        user_id: m.user_id,
+        ministry_id: m.ministry_id,
+        position_id: m.position_id,
+        is_fixed: m.is_fixed,
+      })),
+      stats,
+      busyByEvent,
+    };
+  };
+
+  const autoFill = useMutation({
+    mutationFn: async (vars: { scheduleIds: string[]; ctx?: AutoCtx }) => {
+      if (!data) return { inserted: 0, missing: 0 };
+      const ctx = vars.ctx ?? buildCtx();
+      let inserted = 0;
+      let missing = 0;
+      const rows: { schedule_id: string; user_id: string; position_id: string; role_in_schedule: string | null; status: "convocado" }[] = [];
+      for (const scheduleId of vars.scheduleIds) {
+        const sch = data.schedules.find((s) => s.id === scheduleId);
+        if (!sch) continue;
+        const reqs = data.requiredPositions.filter((r) => r.schedule_id === scheduleId);
+        if (reqs.length === 0) {
+          missing++;
+          continue;
+        }
+        for (const req of reqs) {
+          // discount already-assigned for this position in this schedule
+          const already = data.assignments.filter(
+            (a) => a.schedule_id === scheduleId && a.position_id === req.position_id && a.status !== "recusado" && a.status !== "substituido",
+          ).length;
+          const need = Math.max(0, req.quantity - already);
+          if (need === 0) continue;
+          const picks = pickVolunteers(ctx, {
+            eventId: sch.event_id,
+            ministryId: sch.ministry_id,
+            positionId: req.position_id,
+            quantity: need,
+          });
+          const posName = data.positions.find((p) => p.id === req.position_id)?.name ?? null;
+          picks.forEach((uid) => {
+            rows.push({
+              schedule_id: scheduleId,
+              user_id: uid,
+              position_id: req.position_id,
+              role_in_schedule: posName,
+              status: "convocado",
+            });
+            inserted++;
+          });
+        }
+      }
+      if (rows.length > 0) {
+        const { error } = await supabase.from("schedule_assignments").insert(rows);
+        if (error) throw error;
+      }
+      return { inserted, missing };
+    },
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["escalas"] });
+      if (r.inserted > 0) toast.success(`${r.inserted} convocações criadas`);
+      else if (r.missing > 0) toast.warning("Nenhuma vaga definida. Configure 'Vagas necessárias' em cada escala.");
+      else toast.info("Nenhuma vaga aberta para preencher.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (isLoading || !data) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -202,9 +307,14 @@ function EscalasPage() {
           </p>
         </div>
         {canManage && (
-          <Button onClick={() => setEventDialog(true)} className="gap-2">
-            <CalendarPlus className="h-4 w-4" /> Novo evento
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPeriodDialog(true)} className="gap-2">
+              <Sparkles className="h-4 w-4" /> Gerar escalas do período
+            </Button>
+            <Button onClick={() => setEventDialog(true)} className="gap-2">
+              <CalendarPlus className="h-4 w-4" /> Novo evento
+            </Button>
+          </div>
         )}
       </div>
 
@@ -362,6 +472,16 @@ function EscalasPage() {
                             <div className="flex gap-2">
                               <Button
                                 size="sm"
+                                variant="secondary"
+                                onClick={() => autoFill.mutate({ scheduleIds: [sch.id] })}
+                                disabled={autoFill.isPending}
+                                className="gap-1"
+                                title="Gerar escala automática"
+                              >
+                                <Wand2 className="h-3.5 w-3.5" /> Auto
+                              </Button>
+                              <Button
+                                size="sm"
                                 variant="outline"
                                 onClick={() => setManageDialog({ open: true, scheduleId: sch.id })}
                                 className="gap-1"
@@ -445,6 +565,20 @@ function EscalasPage() {
             data={data}
             onOpenChange={(o) => setManageDialog({ open: o, scheduleId: manageDialog.scheduleId })}
             onSaved={() => qc.invalidateQueries({ queryKey: ["escalas"] })}
+          />
+          <PeriodDialog
+            open={periodDialog}
+            onOpenChange={setPeriodDialog}
+            data={data}
+            running={autoFill.isPending}
+            onRun={(eventIds) => {
+              const scheduleIds = data.schedules.filter((s) => eventIds.includes(s.event_id)).map((s) => s.id);
+              if (scheduleIds.length === 0) {
+                toast.error("Esses eventos não têm escalas cadastradas.");
+                return;
+              }
+              autoFill.mutate({ scheduleIds }, { onSuccess: () => setPeriodDialog(false) });
+            }}
           />
         </>
       )}
@@ -766,6 +900,15 @@ function ManageAssignmentsDialog({
             )}
           </div>
 
+          <RequiredPositionsEditor
+            scheduleId={scheduleId!}
+            positions={ministryPositions}
+            existing={data.requiredPositions.filter((r) => r.schedule_id === scheduleId)}
+            onChanged={onSaved}
+          />
+
+
+
 
           <div>
             <h4 className="text-sm font-semibold">
@@ -859,6 +1002,157 @@ function ManageAssignmentsDialog({
 
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Fechar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------- Required positions editor ----------------
+function RequiredPositionsEditor({
+  scheduleId,
+  positions,
+  existing,
+  onChanged,
+}: {
+  scheduleId: string;
+  positions: Position[];
+  existing: RequiredPosition[];
+  onChanged: () => void;
+}) {
+  const [posId, setPosId] = useState("");
+  const [qty, setQty] = useState(1);
+
+  const add = async () => {
+    if (!posId) return;
+    const { error } = await supabase
+      .from("schedule_required_positions" as never)
+      .insert({ schedule_id: scheduleId, position_id: posId, quantity: qty } as never);
+    if (error) return toast.error(error.message);
+    setPosId(""); setQty(1);
+    toast.success("Vaga adicionada");
+    onChanged();
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("schedule_required_positions" as never).delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    onChanged();
+  };
+
+  const available = positions.filter((p) => !existing.some((e) => e.position_id === p.id));
+
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <Star className="h-3.5 w-3.5 text-amber-500" />
+        <h4 className="text-sm font-semibold">Vagas necessárias</h4>
+        <span className="text-xs text-muted-foreground">(usadas pelo "Auto")</span>
+      </div>
+      {existing.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          Nenhuma vaga definida. Adicione quantos voluntários precisa em cada função.
+        </p>
+      )}
+      <div className="space-y-1.5">
+        {existing.map((r) => {
+          const name = positions.find((p) => p.id === r.position_id)?.name ?? "—";
+          return (
+            <div key={r.id} className="flex items-center justify-between rounded border border-border bg-background px-2 py-1 text-sm">
+              <span>{name}</span>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">{r.quantity}× vaga{r.quantity > 1 ? "s" : ""}</Badge>
+                <Button size="sm" variant="ghost" onClick={() => remove(r.id)}>
+                  <XIcon className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {available.length > 0 && (
+        <div className="mt-2 flex gap-2">
+          <Select value={posId} onValueChange={setPosId}>
+            <SelectTrigger className="flex-1"><SelectValue placeholder="Função" /></SelectTrigger>
+            <SelectContent>
+              {available.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Input
+            type="number"
+            min={1}
+            max={20}
+            value={qty}
+            onChange={(e) => setQty(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+            className="w-20"
+          />
+          <Button size="sm" onClick={add} disabled={!posId}>
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------- Period generator dialog ----------------
+function PeriodDialog({
+  open,
+  onOpenChange,
+  data,
+  running,
+  onRun,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  data: Awaited<ReturnType<typeof fetchAll>>;
+  running: boolean;
+  onRun: (eventIds: string[]) => void;
+}) {
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const future = data.events.filter((e) => new Date(e.starts_at).getTime() >= Date.now() - 86400000);
+
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Gerar escalas do período</DialogTitle>
+          <DialogDescription>
+            Selecione os eventos. O sistema preenche as vagas respeitando funções fixas, rodízio e indisponibilidades.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[50vh] space-y-1 overflow-y-auto">
+          {future.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhum evento futuro.</p>
+          )}
+          {future.map((e) => {
+            const checked = selected.has(e.id);
+            const schedCount = data.schedules.filter((s) => s.event_id === e.id).length;
+            return (
+              <label key={e.id} className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-2 text-sm">
+                <input type="checkbox" checked={checked} onChange={() => toggle(e.id)} />
+                <div className="flex-1">
+                  <div className="font-medium">{e.title}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {fmtDate(e.starts_at)} · {schedCount} escala{schedCount === 1 ? "" : "s"}
+                  </div>
+                </div>
+              </label>
+            );
+          })}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={running}>Cancelar</Button>
+          <Button onClick={() => onRun([...selected])} disabled={running || selected.size === 0} className="gap-2">
+            <Sparkles className="h-4 w-4" /> {running ? "Gerando..." : `Gerar (${selected.size})`}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

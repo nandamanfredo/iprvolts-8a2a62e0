@@ -1,16 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { createVolunteer } from "@/lib/admin-volunteers.functions";
 
 export const Route = createFileRoute("/dashboard/voluntarios")({
   component: VoluntariosPage,
@@ -64,6 +66,7 @@ function VoluntariosPage() {
   const [filterRole, setFilterRole] = useState<"all" | AppRole>("all");
   const [filterMin, setFilterMin] = useState<string>("all");
   const [selected, setSelected] = useState<Profile | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const isAdmin = myRole === "admin";
   const canManage = myRole === "admin" || myRole === "lider";
@@ -137,13 +140,20 @@ function VoluntariosPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-3xl font-bold">Voluntários</h1>
-        <p className="mt-1 text-muted-foreground">
-          {isAdmin
-            ? "Gerencie toda a equipe: papéis, ministérios e contato."
-            : "Veja a equipe da 14ª IPR organizada por ministério."}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Voluntários</h1>
+          <p className="mt-1 text-muted-foreground">
+            {isAdmin
+              ? "Gerencie toda a equipe: papéis, ministérios e contato."
+              : "Veja a equipe da 14ª IPR organizada por ministério."}
+          </p>
+        </div>
+        {isAdmin && (
+          <Button className="gap-2" onClick={() => setCreating(true)}>
+            <UserPlus className="h-4 w-4" /> Novo voluntário
+          </Button>
+        )}
       </header>
 
       <div className="grid gap-3 sm:grid-cols-4">
@@ -234,7 +244,173 @@ function VoluntariosPage() {
           selected && changeRole.mutate({ userId: selected.id, newRole })
         }
       />
+
+      {isAdmin && (
+        <NewVolunteerDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          ministries={data.ministries}
+          onCreated={() => qc.invalidateQueries({ queryKey: ["volunteers-all"] })}
+        />
+      )}
     </div>
+  );
+}
+
+function NewVolunteerDialog({
+  open,
+  onClose,
+  ministries,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  ministries: Ministry[];
+  onCreated: () => void;
+}) {
+  const create = useServerFn(createVolunteer);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<AppRole>("voluntario");
+  const [selectedMin, setSelectedMin] = useState<Set<string>>(new Set());
+  const [positionsByMin, setPositionsByMin] = useState<{ id: string; ministry_id: string; name: string }[]>([]);
+  const [memberPos, setMemberPos] = useState<Record<string, string>>({});
+  const [memberFixed, setMemberFixed] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
+
+  // Load positions on open
+  const loadPositions = async () => {
+    const { data } = await supabase
+      .from("ministry_positions")
+      .select("id, ministry_id, name")
+      .order("sort_order");
+    setPositionsByMin(data ?? []);
+  };
+
+  const toggleMin = (id: string) => {
+    setSelectedMin((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  };
+
+  const reset = () => {
+    setName(""); setEmail(""); setPhone(""); setPassword(""); setRole("voluntario");
+    setSelectedMin(new Set()); setMemberPos({}); setMemberFixed({});
+  };
+
+  const save = async () => {
+    if (!name.trim() || !email.trim() || password.length < 6) {
+      toast.error("Preencha nome, e-mail e senha (mín. 6 caracteres)");
+      return;
+    }
+    setSaving(true);
+    try {
+      await create({
+        data: {
+          full_name: name.trim(),
+          email: email.trim(),
+          password,
+          phone: phone.trim() || null,
+          role,
+          ministries: [...selectedMin].map((mid) => ({
+            ministry_id: mid,
+            position_id: memberPos[mid] || null,
+            is_fixed: !!memberFixed[mid],
+          })),
+        },
+      });
+      toast.success("Voluntário cadastrado");
+      reset();
+      onCreated();
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); else loadPositions(); }}>
+      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Novo voluntário</DialogTitle>
+          <DialogDescription>Cadastre um voluntário com login, ministérios e funções.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div><Label>Nome completo</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>E-mail (login)</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <div><Label>Senha</Label><Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="mín. 6 caracteres" /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>Telefone / WhatsApp</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 91234-5678" /></div>
+            <div>
+              <Label>Papel</Label>
+              <Select value={role} onValueChange={(v) => setRole(v as AppRole)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="voluntario">Voluntário</SelectItem>
+                  <SelectItem value="lider">Líder</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label>Ministérios e funções</Label>
+            <div className="mt-1 space-y-2 rounded-lg border border-border p-2">
+              {ministries.length === 0 && <p className="text-xs text-muted-foreground">Nenhum ministério cadastrado.</p>}
+              {ministries.map((m) => {
+                const checked = selectedMin.has(m.id);
+                const minPositions = positionsByMin.filter((p) => p.ministry_id === m.id);
+                return (
+                  <div key={m.id} className="rounded-md border border-border bg-background p-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="checkbox" checked={checked} onChange={() => toggleMin(m.id)} />
+                      <span>{m.emoji} {m.name}</span>
+                    </label>
+                    {checked && (
+                      <div className="mt-2 grid grid-cols-[1fr_auto] gap-2 pl-6">
+                        <Select
+                          value={memberPos[m.id] ?? ""}
+                          onValueChange={(v) => setMemberPos((s) => ({ ...s, [m.id]: v }))}
+                        >
+                          <SelectTrigger><SelectValue placeholder={minPositions.length ? "Função" : "Sem cargos cadastrados"} /></SelectTrigger>
+                          <SelectContent>
+                            {minPositions.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <label className="flex items-center gap-1.5 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={!!memberFixed[m.id]}
+                            onChange={(e) => setMemberFixed((s) => ({ ...s, [m.id]: e.target.checked }))}
+                          />
+                          <Star className="h-3 w-3 text-amber-500" /> Fixa
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
+          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Cadastrar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

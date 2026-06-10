@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Users, Crown, Pencil, UserPlus, UserMinus, X, Plus, Trash2, Briefcase } from "lucide-react";
+import { Users, Crown, Pencil, UserPlus, UserMinus, X, Plus, Trash2, Briefcase, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +45,7 @@ type Member = {
   ministry_id: string;
   role_in_ministry: string | null;
   position_id: string | null;
+  is_fixed: boolean;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
 type Position = {
@@ -488,6 +489,16 @@ function MinistryDialog({
     onChanged();
   };
 
+  const toggleFixed = async (memberId: string, current: boolean) => {
+    const { error } = await supabase
+      .from("ministry_members")
+      .update({ is_fixed: !current })
+      .eq("id", memberId);
+    if (error) return toast.error(error.message);
+    toast.success(current ? "Função fixa removida" : "Marcado como função fixa");
+    onChanged();
+  };
+
   const addPosition = async () => {
     if (!newPosName.trim()) return;
     const { error } = await supabase.from("ministry_positions").insert({
@@ -616,21 +627,35 @@ function MinistryDialog({
                             {(p?.full_name || "?").charAt(0).toUpperCase()}
                           </div>
                           <div className="text-sm">
-                            <div className="font-medium">{p?.full_name || "—"}</div>
+                            <div className="flex items-center gap-1.5 font-medium">
+                              {p?.full_name || "—"}
+                              {mm.is_fixed && <Star className="h-3 w-3 fill-amber-500 text-amber-500" />}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                               {positionName(mm.position_id)}
                             </div>
                           </div>
                         </div>
                         {isAdmin && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => removeMember(mm.user_id)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              title={mm.is_fixed ? "Remover função fixa" : "Marcar como função fixa"}
+                              onClick={() => toggleFixed(mm.id, mm.is_fixed)}
+                            >
+                              <Star className={`h-4 w-4 ${mm.is_fixed ? "fill-amber-500 text-amber-500" : "text-muted-foreground"}`} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => removeMember(mm.user_id)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
                         )}
                       </li>
                     );
