@@ -627,21 +627,35 @@ function MinistryDialog({
                             {(p?.full_name || "?").charAt(0).toUpperCase()}
                           </div>
                           <div className="text-sm">
-                            <div className="font-medium">{p?.full_name || "—"}</div>
+                            <div className="flex items-center gap-1.5 font-medium">
+                              {p?.full_name || "—"}
+                              {mm.is_fixed && <Star className="h-3 w-3 fill-amber-500 text-amber-500" />}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                               {positionName(mm.position_id)}
                             </div>
                           </div>
                         </div>
                         {isAdmin && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => removeMember(mm.user_id)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              title={mm.is_fixed ? "Remover função fixa" : "Marcar como função fixa"}
+                              onClick={() => toggleFixed(mm.id, mm.is_fixed)}
+                            >
+                              <Star className={`h-4 w-4 ${mm.is_fixed ? "fill-amber-500 text-amber-500" : "text-muted-foreground"}`} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => removeMember(mm.user_id)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
                         )}
                       </li>
                     );
