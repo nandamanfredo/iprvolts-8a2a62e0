@@ -197,6 +197,94 @@ function EscalasPage() {
     return m;
   }, [data]);
 
+  // Build auto-fill context from current data
+  const buildCtx = (): AutoCtx => {
+    const stats = new Map<string, StatRow>();
+    data?.stats.forEach((s) =>
+      stats.set(s.user_id, {
+        user_id: s.user_id,
+        count: s.served_count ?? 0,
+        lastAt: s.last_served_at ? new Date(s.last_served_at).getTime() : null,
+      }),
+    );
+    const busyByEvent = new Map<string, Set<string>>();
+    data?.assignments
+      .filter((a) => a.status !== "recusado" && a.status !== "substituido")
+      .forEach((a) => {
+        const sch = data.schedules.find((s) => s.id === a.schedule_id);
+        if (!sch) return;
+        const set = busyByEvent.get(sch.event_id) ?? new Set<string>();
+        set.add(a.user_id);
+        busyByEvent.set(sch.event_id, set);
+      });
+    return {
+      members: (data?.ministryMembers ?? []).map((m) => ({
+        user_id: m.user_id,
+        ministry_id: m.ministry_id,
+        position_id: m.position_id,
+        is_fixed: m.is_fixed,
+      })),
+      stats,
+      busyByEvent,
+    };
+  };
+
+  const autoFill = useMutation({
+    mutationFn: async (vars: { scheduleIds: string[]; ctx?: AutoCtx }) => {
+      if (!data) return { inserted: 0, missing: 0 };
+      const ctx = vars.ctx ?? buildCtx();
+      let inserted = 0;
+      let missing = 0;
+      const rows: { schedule_id: string; user_id: string; position_id: string; role_in_schedule: string | null; status: "convocado" }[] = [];
+      for (const scheduleId of vars.scheduleIds) {
+        const sch = data.schedules.find((s) => s.id === scheduleId);
+        if (!sch) continue;
+        const reqs = data.requiredPositions.filter((r) => r.schedule_id === scheduleId);
+        if (reqs.length === 0) {
+          missing++;
+          continue;
+        }
+        for (const req of reqs) {
+          // discount already-assigned for this position in this schedule
+          const already = data.assignments.filter(
+            (a) => a.schedule_id === scheduleId && a.position_id === req.position_id && a.status !== "recusado" && a.status !== "substituido",
+          ).length;
+          const need = Math.max(0, req.quantity - already);
+          if (need === 0) continue;
+          const picks = pickVolunteers(ctx, {
+            eventId: sch.event_id,
+            ministryId: sch.ministry_id,
+            positionId: req.position_id,
+            quantity: need,
+          });
+          const posName = data.positions.find((p) => p.id === req.position_id)?.name ?? null;
+          picks.forEach((uid) => {
+            rows.push({
+              schedule_id: scheduleId,
+              user_id: uid,
+              position_id: req.position_id,
+              role_in_schedule: posName,
+              status: "convocado",
+            });
+            inserted++;
+          });
+        }
+      }
+      if (rows.length > 0) {
+        const { error } = await supabase.from("schedule_assignments").insert(rows);
+        if (error) throw error;
+      }
+      return { inserted, missing };
+    },
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["escalas"] });
+      if (r.inserted > 0) toast.success(`${r.inserted} convocações criadas`);
+      else if (r.missing > 0) toast.warning("Nenhuma vaga definida. Configure 'Vagas necessárias' em cada escala.");
+      else toast.info("Nenhuma vaga aberta para preencher.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (isLoading || !data) {
     return (
       <div className="flex h-64 items-center justify-center">
