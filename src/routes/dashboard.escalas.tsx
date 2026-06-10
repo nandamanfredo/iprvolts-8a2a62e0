@@ -12,6 +12,9 @@ import {
   Trash2,
   UserPlus,
   CalendarPlus,
+  Wand2,
+  Sparkles,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { pickVolunteers, type AutoCtx, type StatRow } from "@/lib/scheduling";
 
 export const Route = createFileRoute("/dashboard/escalas")({
   component: EscalasPage,
