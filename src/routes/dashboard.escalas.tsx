@@ -307,9 +307,14 @@ function EscalasPage() {
           </p>
         </div>
         {canManage && (
-          <Button onClick={() => setEventDialog(true)} className="gap-2">
-            <CalendarPlus className="h-4 w-4" /> Novo evento
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPeriodDialog(true)} className="gap-2">
+              <Sparkles className="h-4 w-4" /> Gerar escalas do período
+            </Button>
+            <Button onClick={() => setEventDialog(true)} className="gap-2">
+              <CalendarPlus className="h-4 w-4" /> Novo evento
+            </Button>
+          </div>
         )}
       </div>
 
