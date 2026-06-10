@@ -143,6 +143,7 @@ function EscalasPage() {
   const [manageDialog, setManageDialog] = useState<{ open: boolean; scheduleId?: string }>({
     open: false,
   });
+  const [periodDialog, setPeriodDialog] = useState(false);
 
   // Mutations
   const respond = useMutation({
