@@ -489,6 +489,16 @@ function MinistryDialog({
     onChanged();
   };
 
+  const toggleFixed = async (memberId: string, current: boolean) => {
+    const { error } = await supabase
+      .from("ministry_members")
+      .update({ is_fixed: !current })
+      .eq("id", memberId);
+    if (error) return toast.error(error.message);
+    toast.success(current ? "Função fixa removida" : "Marcado como função fixa");
+    onChanged();
+  };
+
   const addPosition = async () => {
     if (!newPosName.trim()) return;
     const { error } = await supabase.from("ministry_positions").insert({
