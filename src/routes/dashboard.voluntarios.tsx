@@ -66,6 +66,7 @@ function VoluntariosPage() {
   const [filterRole, setFilterRole] = useState<"all" | AppRole>("all");
   const [filterMin, setFilterMin] = useState<string>("all");
   const [selected, setSelected] = useState<Profile | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const isAdmin = myRole === "admin";
   const canManage = myRole === "admin" || myRole === "lider";
