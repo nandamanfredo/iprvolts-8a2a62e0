@@ -897,6 +897,7 @@ function ManageAssignmentsDialog({
                   ))}
                 </SelectContent>
               </Select>
+            )}
           </div>
 
           <RequiredPositionsEditor
