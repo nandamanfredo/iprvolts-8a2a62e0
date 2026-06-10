@@ -76,29 +76,40 @@ type Assignment = {
   notes: string | null;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
-type MinistryMember = { id: string; ministry_id: string; user_id: string };
+type MinistryMember = {
+  id: string;
+  ministry_id: string;
+  user_id: string;
+  position_id: string | null;
+  is_fixed: boolean;
+};
 
 type Position = { id: string; ministry_id: string; name: string; sort_order: number };
+type RequiredPosition = { id: string; schedule_id: string; position_id: string; quantity: number };
 
 async function fetchAll() {
-  const [e, s, a, m, p, mm, pos] = await Promise.all([
+  const [e, s, a, m, p, mm, pos, rp, stats] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url"),
-    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id"),
+    supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
+    supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
+    supabase.from("volunteer_service_stats" as never).select("user_id, served_count, last_served_at"),
   ]);
-  for (const r of [e, s, a, m, p, mm, pos]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, p, mm, pos, rp, stats]) if (r.error) throw r.error;
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
     profiles: (p.data ?? []) as Profile[],
-    ministryMembers: (mm.data ?? []) as (MinistryMember & { position_id: string | null })[],
+    ministryMembers: (mm.data ?? []) as MinistryMember[],
     positions: (pos.data ?? []) as Position[],
+    requiredPositions: (rp.data ?? []) as RequiredPosition[],
+    stats: (stats.data ?? []) as { user_id: string; served_count: number; last_served_at: string | null }[],
   };
 }
 
