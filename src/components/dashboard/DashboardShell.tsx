@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Calendar, Bell, Settings, LogOut, Music, Heart, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -11,23 +11,20 @@ const navByRole = {
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/voluntarios", label: "Voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
-    { to: "/dashboard/eventos", label: "Eventos", icon: Music },
-    { to: "/dashboard/notificacoes", label: "Notificações", icon: Bell },
+    { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
   lider: [
     { to: "/dashboard", label: "Painel", icon: LayoutDashboard },
     { to: "/dashboard/voluntarios", label: "Meus voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
-    { to: "/dashboard/eventos", label: "Eventos", icon: Music },
-    { to: "/dashboard/notificacoes", label: "Comunicados", icon: Bell },
+    { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
   voluntario: [
     { to: "/dashboard", label: "Meu painel", icon: LayoutDashboard },
     { to: "/dashboard/escalas", label: "Minhas escalas", icon: Calendar },
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
-    { to: "/dashboard/notificacoes", label: "Notificações", icon: Bell },
     { to: "/dashboard/configuracoes", label: "Meu perfil", icon: Settings },
   ],
 } as const;
