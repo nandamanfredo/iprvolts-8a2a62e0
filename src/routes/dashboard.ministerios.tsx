@@ -45,6 +45,7 @@ type Member = {
   ministry_id: string;
   role_in_ministry: string | null;
   position_id: string | null;
+  is_fixed: boolean;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
 type Position = {
