@@ -1007,3 +1007,154 @@ function ManageAssignmentsDialog({
     </Dialog>
   );
 }
+
+// ---------------- Required positions editor ----------------
+function RequiredPositionsEditor({
+  scheduleId,
+  positions,
+  existing,
+  onChanged,
+}: {
+  scheduleId: string;
+  positions: Position[];
+  existing: RequiredPosition[];
+  onChanged: () => void;
+}) {
+  const [posId, setPosId] = useState("");
+  const [qty, setQty] = useState(1);
+
+  const add = async () => {
+    if (!posId) return;
+    const { error } = await supabase
+      .from("schedule_required_positions" as never)
+      .insert({ schedule_id: scheduleId, position_id: posId, quantity: qty } as never);
+    if (error) return toast.error(error.message);
+    setPosId(""); setQty(1);
+    toast.success("Vaga adicionada");
+    onChanged();
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("schedule_required_positions" as never).delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    onChanged();
+  };
+
+  const available = positions.filter((p) => !existing.some((e) => e.position_id === p.id));
+
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <Star className="h-3.5 w-3.5 text-amber-500" />
+        <h4 className="text-sm font-semibold">Vagas necessárias</h4>
+        <span className="text-xs text-muted-foreground">(usadas pelo "Auto")</span>
+      </div>
+      {existing.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          Nenhuma vaga definida. Adicione quantos voluntários precisa em cada função.
+        </p>
+      )}
+      <div className="space-y-1.5">
+        {existing.map((r) => {
+          const name = positions.find((p) => p.id === r.position_id)?.name ?? "—";
+          return (
+            <div key={r.id} className="flex items-center justify-between rounded border border-border bg-background px-2 py-1 text-sm">
+              <span>{name}</span>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">{r.quantity}× vaga{r.quantity > 1 ? "s" : ""}</Badge>
+                <Button size="sm" variant="ghost" onClick={() => remove(r.id)}>
+                  <XIcon className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {available.length > 0 && (
+        <div className="mt-2 flex gap-2">
+          <Select value={posId} onValueChange={setPosId}>
+            <SelectTrigger className="flex-1"><SelectValue placeholder="Função" /></SelectTrigger>
+            <SelectContent>
+              {available.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Input
+            type="number"
+            min={1}
+            max={20}
+            value={qty}
+            onChange={(e) => setQty(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+            className="w-20"
+          />
+          <Button size="sm" onClick={add} disabled={!posId}>
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------- Period generator dialog ----------------
+function PeriodDialog({
+  open,
+  onOpenChange,
+  data,
+  running,
+  onRun,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  data: Awaited<ReturnType<typeof fetchAll>>;
+  running: boolean;
+  onRun: (eventIds: string[]) => void;
+}) {
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const future = data.events.filter((e) => new Date(e.starts_at).getTime() >= Date.now() - 86400000);
+
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Gerar escalas do período</DialogTitle>
+          <DialogDescription>
+            Selecione os eventos. O sistema preenche as vagas respeitando funções fixas, rodízio e indisponibilidades.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[50vh] space-y-1 overflow-y-auto">
+          {future.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhum evento futuro.</p>
+          )}
+          {future.map((e) => {
+            const checked = selected.has(e.id);
+            const schedCount = data.schedules.filter((s) => s.event_id === e.id).length;
+            return (
+              <label key={e.id} className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-2 text-sm">
+                <input type="checkbox" checked={checked} onChange={() => toggle(e.id)} />
+                <div className="flex-1">
+                  <div className="font-medium">{e.title}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {fmtDate(e.starts_at)} · {schedCount} escala{schedCount === 1 ? "" : "s"}
+                  </div>
+                </div>
+              </label>
+            );
+          })}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={running}>Cancelar</Button>
+          <Button onClick={() => onRun([...selected])} disabled={running || selected.size === 0} className="gap-2">
+            <Sparkles className="h-4 w-4" /> {running ? "Gerando..." : `Gerar (${selected.size})`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
