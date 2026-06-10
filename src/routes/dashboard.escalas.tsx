@@ -566,6 +566,20 @@ function EscalasPage() {
             onOpenChange={(o) => setManageDialog({ open: o, scheduleId: manageDialog.scheduleId })}
             onSaved={() => qc.invalidateQueries({ queryKey: ["escalas"] })}
           />
+          <PeriodDialog
+            open={periodDialog}
+            onOpenChange={setPeriodDialog}
+            data={data}
+            running={autoFill.isPending}
+            onRun={(eventIds) => {
+              const scheduleIds = data.schedules.filter((s) => eventIds.includes(s.event_id)).map((s) => s.id);
+              if (scheduleIds.length === 0) {
+                toast.error("Esses eventos não têm escalas cadastradas.");
+                return;
+              }
+              autoFill.mutate({ scheduleIds }, { onSuccess: () => setPeriodDialog(false) });
+            }}
+          />
         </>
       )}
     </div>
