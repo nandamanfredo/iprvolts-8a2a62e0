@@ -160,6 +160,7 @@ export type Database = {
       ministry_members: {
         Row: {
           id: string
+          is_fixed: boolean
           joined_at: string
           ministry_id: string
           position_id: string | null
@@ -168,6 +169,7 @@ export type Database = {
         }
         Insert: {
           id?: string
+          is_fixed?: boolean
           joined_at?: string
           ministry_id: string
           position_id?: string | null
@@ -176,6 +178,7 @@ export type Database = {
         }
         Update: {
           id?: string
+          is_fixed?: boolean
           joined_at?: string
           ministry_id?: string
           position_id?: string | null
@@ -330,6 +333,45 @@ export type Database = {
           },
         ]
       }
+      schedule_required_positions: {
+        Row: {
+          created_at: string
+          id: string
+          position_id: string
+          quantity: number
+          schedule_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position_id: string
+          quantity?: number
+          schedule_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position_id?: string
+          quantity?: number
+          schedule_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_required_positions_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "ministry_positions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_required_positions_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schedules: {
         Row: {
           created_at: string
@@ -452,7 +494,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      volunteer_service_stats: {
+        Row: {
+          full_name: string | null
+          last_served_at: string | null
+          served_count: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       get_primary_role: {
