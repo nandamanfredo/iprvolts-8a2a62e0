@@ -63,6 +63,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+      </header>
+
 
       <div className="flex">
         {/* Sidebar */}
