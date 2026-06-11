@@ -100,6 +100,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <div className="truncate text-sm font-semibold">{user?.user_metadata?.full_name || user?.email}</div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{roleLabel[role ?? "voluntario"]}</div>
               </div>
+              <div className="hidden lg:block"><NotificationBell /></div>
               <ThemeToggle className="h-8 w-8" />
             </div>
             <button onClick={handleSignOut}
