@@ -57,10 +57,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <Logo size="sm" />
           <span className="font-display text-sm font-bold">14ª IPR</span>
         </div>
-        <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-muted">
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </header>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-muted">
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
 
       <div className="flex">
         {/* Sidebar */}
