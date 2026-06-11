@@ -72,7 +72,7 @@ export function NotificationBell() {
     load();
 
     const ch = supabase
-      .channel("notif-bell")
+      .channel(`notif-bell-${user.id}-${Math.random().toString(36).slice(2, 8)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "announcements" }, load)
       .on(
         "postgres_changes",
