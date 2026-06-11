@@ -1,5 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone } from "lucide-react";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ThemeToggle";
