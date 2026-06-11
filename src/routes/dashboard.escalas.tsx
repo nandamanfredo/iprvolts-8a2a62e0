@@ -828,16 +828,18 @@ function ManageAssignmentsDialog({
   const suggested = data.profiles.filter((p) => memberIds.includes(p.id) && !assignedIds.has(p.id));
   const others = data.profiles.filter((p) => !memberIds.includes(p.id) && !assignedIds.has(p.id));
 
-  const [positionId, setPositionId] = useState<string>("");
   const ministryPositions = data.positions.filter(
     (p) => p.ministry_id === schedule?.ministry_id,
   );
   const positionName = (id: string | null | undefined) =>
     id ? ministryPositions.find((p) => p.id === id)?.name ?? null : null;
 
-  const addAssign = async (userId: string, suggestedPositionId?: string | null) => {
+  // Per-row chosen position for each candidate user
+  const [rowPos, setRowPos] = useState<Record<string, string>>({});
+
+  const addAssign = async (userId: string, fallbackPositionId?: string | null) => {
     if (!scheduleId) return;
-    const finalPos = positionId || suggestedPositionId || null;
+    const finalPos = rowPos[userId] || fallbackPositionId || null;
     const finalLabel = positionName(finalPos);
     const { error } = await supabase.from("schedule_assignments").insert({
       schedule_id: scheduleId,
@@ -851,6 +853,7 @@ function ManageAssignmentsDialog({
       return;
     }
     toast.success("Voluntário convocado");
+    setRowPos((r) => { const { [userId]: _, ...rest } = r; return rest; });
     onSaved();
   };
 
@@ -863,6 +866,43 @@ function ManageAssignmentsDialog({
     toast.success("Removido da escala");
     onSaved();
   };
+
+  const updateAssignPosition = async (id: string, newPositionId: string | null) => {
+    const { error } = await supabase
+      .from("schedule_assignments")
+      .update({
+        position_id: newPositionId,
+        role_in_schedule: positionName(newPositionId),
+      })
+      .eq("id", id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    onSaved();
+  };
+
+  const PositionPicker = ({
+    value,
+    onChange,
+    placeholder = "Selecionar cargo",
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+  }) => (
+    <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
+      <SelectTrigger className="h-8 w-[140px] text-xs">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="none">Sem cargo</SelectItem>
+        {ministryPositions.map((p) => (
+          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -877,38 +917,12 @@ function ManageAssignmentsDialog({
         </DialogHeader>
 
         <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-2">
-          <div>
-            <Label>Cargo para o próximo convocado</Label>
-            {ministryPositions.length === 0 ? (
-              <p className="mt-1 rounded-md border border-dashed p-2 text-xs text-muted-foreground">
-                Este ministério não tem cargos cadastrados. Adicione na página de Ministérios.
-              </p>
-            ) : (
-              <Select value={positionId || "auto"} onValueChange={(v) => setPositionId(v === "auto" ? "" : v)}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Usar o cargo do membro" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">Usar o cargo do membro</SelectItem>
-                  {ministryPositions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-
           <RequiredPositionsEditor
             scheduleId={scheduleId!}
             positions={ministryPositions}
             existing={data.requiredPositions.filter((r) => r.schedule_id === scheduleId)}
             onChanged={onSaved}
           />
-
-
-
 
           <div>
             <h4 className="text-sm font-semibold">
@@ -923,14 +937,20 @@ function ManageAssignmentsDialog({
                 return (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                   >
-                    <div>
-                      <div className="font-medium">{p?.full_name ?? "—"}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{p?.full_name ?? "—"}</div>
                       <div className="text-xs text-muted-foreground">
-                        {a.role_in_schedule ?? "Sem função"} • {statusMeta[a.status].label}
+                        {statusMeta[a.status].label}
                       </div>
                     </div>
+                    {ministryPositions.length > 0 && (
+                      <PositionPicker
+                        value={a.position_id ?? ""}
+                        onChange={(v) => updateAssignPosition(a.id, v || null)}
+                      />
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => removeAssign(a.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -946,27 +966,35 @@ function ManageAssignmentsDialog({
                 <Users className="mr-1 inline h-3.5 w-3.5" />
                 Membros do ministério ({suggested.length})
               </h4>
+              <p className="text-xs text-muted-foreground">Escolha o cargo e clique em Convocar.</p>
               <div className="mt-2 space-y-2">
                 {suggested.map((p) => {
                   const mm = data.ministryMembers.find(
                     (x) => x.user_id === p.id && x.ministry_id === schedule?.ministry_id,
                   );
+                  const defaultPos = mm?.position_id ?? "";
+                  const currentRowPos = rowPos[p.id] ?? defaultPos;
                   return (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                     >
-                      <div>
-                        <div className="font-medium">{p.full_name}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{p.full_name}</div>
                         {mm?.position_id && (
                           <div className="text-xs text-muted-foreground">
-                            {positionName(mm.position_id)}
+                            Costuma servir: {positionName(mm.position_id)}
                           </div>
                         )}
                       </div>
+                      {ministryPositions.length > 0 && (
+                        <PositionPicker
+                          value={currentRowPos}
+                          onChange={(v) => setRowPos((r) => ({ ...r, [p.id]: v }))}
+                        />
+                      )}
                       <Button
                         size="sm"
-                        variant="outline"
                         onClick={() => addAssign(p.id, mm?.position_id)}
                       >
                         Convocar
@@ -984,17 +1012,26 @@ function ManageAssignmentsDialog({
                 Outros voluntários ({others.length})
               </summary>
               <div className="mt-2 space-y-2">
-                {others.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-2 text-sm"
-                  >
-                    <span>{p.full_name}</span>
-                    <Button size="sm" variant="outline" onClick={() => addAssign(p.id)}>
-                      Convocar
-                    </Button>
-                  </div>
-                ))}
+                {others.map((p) => {
+                  const currentRowPos = rowPos[p.id] ?? "";
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{p.full_name}</span>
+                      {ministryPositions.length > 0 && (
+                        <PositionPicker
+                          value={currentRowPos}
+                          onChange={(v) => setRowPos((r) => ({ ...r, [p.id]: v }))}
+                        />
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => addAssign(p.id)}>
+                        Convocar
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </details>
           )}
