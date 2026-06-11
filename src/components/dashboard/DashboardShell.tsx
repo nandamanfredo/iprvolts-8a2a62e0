@@ -12,6 +12,7 @@ const navByRole = {
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/voluntarios", label: "Voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
@@ -19,6 +20,7 @@ const navByRole = {
     { to: "/dashboard", label: "Painel", icon: LayoutDashboard },
     { to: "/dashboard/voluntarios", label: "Meus voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
@@ -26,6 +28,7 @@ const navByRole = {
     { to: "/dashboard", label: "Meu painel", icon: LayoutDashboard },
     { to: "/dashboard/escalas", label: "Minhas escalas", icon: Calendar },
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/configuracoes", label: "Meu perfil", icon: Settings },
   ],
 } as const;
