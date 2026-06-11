@@ -1,5 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone } from "lucide-react";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -11,6 +12,7 @@ const navByRole = {
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/voluntarios", label: "Voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
@@ -18,6 +20,7 @@ const navByRole = {
     { to: "/dashboard", label: "Painel", icon: LayoutDashboard },
     { to: "/dashboard/voluntarios", label: "Meus voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
   ],
@@ -25,6 +28,7 @@ const navByRole = {
     { to: "/dashboard", label: "Meu painel", icon: LayoutDashboard },
     { to: "/dashboard/escalas", label: "Minhas escalas", icon: Calendar },
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
+    { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/configuracoes", label: "Meu perfil", icon: Settings },
   ],
 } as const;
@@ -53,10 +57,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <Logo size="sm" />
           <span className="font-display text-sm font-bold">14ª IPR</span>
         </div>
-        <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-muted">
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 hover:bg-muted">
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </header>
+
 
       <div className="flex">
         {/* Sidebar */}
@@ -92,6 +100,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <div className="truncate text-sm font-semibold">{user?.user_metadata?.full_name || user?.email}</div>
                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{roleLabel[role ?? "voluntario"]}</div>
               </div>
+              <div className="hidden lg:block"><NotificationBell /></div>
               <ThemeToggle className="h-8 w-8" />
             </div>
             <button onClick={handleSignOut}
