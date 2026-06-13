@@ -14,11 +14,14 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardVoluntariosRouteImport } from './routes/dashboard.voluntarios'
+import { Route as DashboardRepertorioRouteImport } from './routes/dashboard.repertorio'
 import { Route as DashboardRelatoriosRouteImport } from './routes/dashboard.relatorios'
 import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
 import { Route as DashboardEscalasRouteImport } from './routes/dashboard.escalas'
 import { Route as DashboardComunicadosRouteImport } from './routes/dashboard.comunicados'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
+import { Route as DashboardCifraSongIdRouteImport } from './routes/dashboard.cifra.$songId'
+import { Route as DashboardAovivoEventIdRouteImport } from './routes/dashboard.aovivo.$eventId'
 
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
@@ -43,6 +46,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardVoluntariosRoute = DashboardVoluntariosRouteImport.update({
   id: '/voluntarios',
   path: '/voluntarios',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardRepertorioRoute = DashboardRepertorioRouteImport.update({
+  id: '/repertorio',
+  path: '/repertorio',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardRelatoriosRoute = DashboardRelatoriosRouteImport.update({
@@ -70,6 +78,16 @@ const DashboardSectionRoute = DashboardSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCifraSongIdRoute = DashboardCifraSongIdRouteImport.update({
+  id: '/cifra/$songId',
+  path: '/cifra/$songId',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAovivoEventIdRoute = DashboardAovivoEventIdRouteImport.update({
+  id: '/aovivo/$eventId',
+  path: '/aovivo/$eventId',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,8 +98,11 @@ export interface FileRoutesByFullPath {
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
+  '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
+  '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -91,8 +112,11 @@ export interface FileRoutesByTo {
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
+  '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
+  '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,8 +128,11 @@ export interface FileRoutesById {
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
+  '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
+  '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -118,8 +145,11 @@ export interface FileRouteTypes {
     | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
+    | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard/'
+    | '/dashboard/aovivo/$eventId'
+    | '/dashboard/cifra/$songId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,8 +159,11 @@ export interface FileRouteTypes {
     | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
+    | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard'
+    | '/dashboard/aovivo/$eventId'
+    | '/dashboard/cifra/$songId'
   id:
     | '__root__'
     | '/'
@@ -141,8 +174,11 @@ export interface FileRouteTypes {
     | '/dashboard/escalas'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
+    | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard/'
+    | '/dashboard/aovivo/$eventId'
+    | '/dashboard/cifra/$songId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -188,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardVoluntariosRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/repertorio': {
+      id: '/dashboard/repertorio'
+      path: '/repertorio'
+      fullPath: '/dashboard/repertorio'
+      preLoaderRoute: typeof DashboardRepertorioRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/relatorios': {
       id: '/dashboard/relatorios'
       path: '/relatorios'
@@ -223,6 +266,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSectionRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/cifra/$songId': {
+      id: '/dashboard/cifra/$songId'
+      path: '/cifra/$songId'
+      fullPath: '/dashboard/cifra/$songId'
+      preLoaderRoute: typeof DashboardCifraSongIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/aovivo/$eventId': {
+      id: '/dashboard/aovivo/$eventId'
+      path: '/aovivo/$eventId'
+      fullPath: '/dashboard/aovivo/$eventId'
+      preLoaderRoute: typeof DashboardAovivoEventIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
@@ -232,8 +289,11 @@ interface DashboardRouteChildren {
   DashboardEscalasRoute: typeof DashboardEscalasRoute
   DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
   DashboardRelatoriosRoute: typeof DashboardRelatoriosRoute
+  DashboardRepertorioRoute: typeof DashboardRepertorioRoute
   DashboardVoluntariosRoute: typeof DashboardVoluntariosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardAovivoEventIdRoute: typeof DashboardAovivoEventIdRoute
+  DashboardCifraSongIdRoute: typeof DashboardCifraSongIdRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
@@ -242,8 +302,11 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardEscalasRoute: DashboardEscalasRoute,
   DashboardMinisteriosRoute: DashboardMinisteriosRoute,
   DashboardRelatoriosRoute: DashboardRelatoriosRoute,
+  DashboardRepertorioRoute: DashboardRepertorioRoute,
   DashboardVoluntariosRoute: DashboardVoluntariosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardAovivoEventIdRoute: DashboardAovivoEventIdRoute,
+  DashboardCifraSongIdRoute: DashboardCifraSongIdRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

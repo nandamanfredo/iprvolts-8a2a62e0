@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -417,7 +417,12 @@ function EscalasPage() {
                   )}
                 </div>
                 {canManage && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-wrap">
+                    <Link to="/dashboard/aovivo/$eventId" params={{ eventId: ev.id }}>
+                      <Button size="sm" variant="outline" className="gap-1 border-red-500/40 text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
+                        <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> Ao Vivo
+                      </Button>
+                    </Link>
                     <Button
                       size="sm"
                       variant="outline"

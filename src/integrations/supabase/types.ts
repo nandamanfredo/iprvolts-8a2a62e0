@@ -124,6 +124,48 @@ export type Database = {
         }
         Relationships: []
       }
+      live_sessions: {
+        Row: {
+          current_key: string | null
+          current_song_id: string | null
+          event_id: string
+          is_active: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          current_key?: string | null
+          current_song_id?: string | null
+          event_id: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          current_key?: string | null
+          current_song_id?: string | null
+          event_id?: string
+          is_active?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_sessions_current_song_id_fkey"
+            columns: ["current_song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_sessions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ministries: {
         Row: {
           color: string | null
@@ -416,6 +458,134 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      setlist_songs: {
+        Row: {
+          created_at: string
+          id: string
+          key_override: string | null
+          notes: string | null
+          position: number
+          setlist_id: string
+          song_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_override?: string | null
+          notes?: string | null
+          position?: number
+          setlist_id: string
+          song_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_override?: string | null
+          notes?: string | null
+          position?: number
+          setlist_id?: string
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "setlist_songs_setlist_id_fkey"
+            columns: ["setlist_id"]
+            isOneToOne: false
+            referencedRelation: "setlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "setlist_songs_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      setlists: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "setlists_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      songs: {
+        Row: {
+          artist: string | null
+          bpm: number | null
+          chords: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          lyrics: string | null
+          original_key: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string
+          youtube_url: string | null
+        }
+        Insert: {
+          artist?: string | null
+          bpm?: number | null
+          chords?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lyrics?: string | null
+          original_key?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Update: {
+          artist?: string | null
+          bpm?: number | null
+          chords?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lyrics?: string | null
+          original_key?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {

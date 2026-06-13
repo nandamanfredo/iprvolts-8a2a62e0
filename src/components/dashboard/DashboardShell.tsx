@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone, Music } from "lucide-react";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +12,7 @@ const navByRole = {
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/voluntarios", label: "Voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
@@ -20,6 +21,7 @@ const navByRole = {
     { to: "/dashboard", label: "Painel", icon: LayoutDashboard },
     { to: "/dashboard/voluntarios", label: "Meus voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
+    { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
     { to: "/dashboard/configuracoes", label: "Configurações", icon: Settings },
@@ -27,6 +29,7 @@ const navByRole = {
   voluntario: [
     { to: "/dashboard", label: "Meu painel", icon: LayoutDashboard },
     { to: "/dashboard/escalas", label: "Minhas escalas", icon: Calendar },
+    { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/configuracoes", label: "Meu perfil", icon: Settings },
