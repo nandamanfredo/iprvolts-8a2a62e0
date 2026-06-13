@@ -101,8 +101,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -115,8 +115,8 @@ export interface FileRoutesByTo {
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -131,8 +131,8 @@ export interface FileRoutesById {
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
   '/dashboard/voluntarios': typeof DashboardVoluntariosRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -148,8 +148,8 @@ export interface FileRouteTypes {
     | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard/'
-    | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/dashboard/aovivo/$eventId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -162,8 +162,8 @@ export interface FileRouteTypes {
     | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard'
-    | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/dashboard/aovivo/$eventId'
   id:
     | '__root__'
     | '/'
@@ -177,8 +177,8 @@ export interface FileRouteTypes {
     | '/dashboard/repertorio'
     | '/dashboard/voluntarios'
     | '/dashboard/'
-    | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/dashboard/aovivo/$eventId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -292,8 +292,8 @@ interface DashboardRouteChildren {
   DashboardRepertorioRoute: typeof DashboardRepertorioRoute
   DashboardVoluntariosRoute: typeof DashboardVoluntariosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
-  DashboardAovivoEventIdRoute: typeof DashboardAovivoEventIdRoute
   DashboardCifraSongIdRoute: typeof DashboardCifraSongIdRoute
+  DashboardAovivoEventIdRoute: typeof DashboardAovivoEventIdRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
@@ -305,8 +305,8 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardRepertorioRoute: DashboardRepertorioRoute,
   DashboardVoluntariosRoute: DashboardVoluntariosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
-  DashboardAovivoEventIdRoute: DashboardAovivoEventIdRoute,
   DashboardCifraSongIdRoute: DashboardCifraSongIdRoute,
+  DashboardAovivoEventIdRoute: DashboardAovivoEventIdRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
@@ -321,13 +321,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
