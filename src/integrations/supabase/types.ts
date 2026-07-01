@@ -201,6 +201,7 @@ export type Database = {
           emoji: string | null
           id: string
           leader_id: string | null
+          message_template: string | null
           name: string
           slug: string
         }
@@ -211,6 +212,7 @@ export type Database = {
           emoji?: string | null
           id?: string
           leader_id?: string | null
+          message_template?: string | null
           name: string
           slug: string
         }
@@ -221,6 +223,7 @@ export type Database = {
           emoji?: string | null
           id?: string
           leader_id?: string | null
+          message_template?: string | null
           name?: string
           slug?: string
         }
