@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Calendar,
@@ -807,7 +807,7 @@ function ScheduleDialog({
   );
 }
 
-// ---------------- Manage assignments dialog ----------------
+// ---------------- Manage assignments dialog (simplified) ----------------
 function ManageAssignmentsDialog({
   open,
   scheduleId,
@@ -824,185 +824,158 @@ function ManageAssignmentsDialog({
   const schedule = data.schedules.find((s) => s.id === scheduleId);
   const ministry = schedule && data.ministries.find((m) => m.id === schedule.ministry_id);
   const currentAssigns = data.assignments.filter((a) => a.schedule_id === scheduleId);
-
-  // Suggested users: members of this ministry not yet assigned
-  const memberIds = data.ministryMembers
-    .filter((mm) => mm.ministry_id === schedule?.ministry_id)
-    .map((mm) => mm.user_id);
-  const assignedIds = new Set(currentAssigns.map((a) => a.user_id));
-  const suggested = data.profiles.filter((p) => memberIds.includes(p.id) && !assignedIds.has(p.id));
-  const others = data.profiles.filter((p) => !memberIds.includes(p.id) && !assignedIds.has(p.id));
-
-  const ministryPositions = data.positions.filter(
-    (p) => p.ministry_id === schedule?.ministry_id,
-  );
+  const ministryPositions = data.positions.filter((p) => p.ministry_id === schedule?.ministry_id);
   const positionName = (id: string | null | undefined) =>
     id ? ministryPositions.find((p) => p.id === id)?.name ?? null : null;
 
-  // Per-row chosen position for each candidate user
-  const [rowPos, setRowPos] = useState<Record<string, string>>({});
+  type Slot = { key: string; positionId: string | null; userId: string | null };
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const addAssign = async (userId: string, fallbackPositionId?: string | null) => {
-    if (!scheduleId) return;
-    const finalPos = rowPos[userId] || fallbackPositionId || null;
-    const finalLabel = positionName(finalPos);
-    const { error } = await supabase.from("schedule_assignments").insert({
-      schedule_id: scheduleId,
-      user_id: userId,
-      status: "convocado",
-      position_id: finalPos,
-      role_in_schedule: finalLabel,
-    });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Voluntário convocado");
-    setRowPos((r) => { const { [userId]: _, ...rest } = r; return rest; });
-    onSaved();
+  useEffect(() => {
+    if (open) { setSlots([]); setPickerFor(null); setPickerSearch(""); }
+  }, [open, scheduleId]);
+
+  const memberIds = new Set(
+    data.ministryMembers.filter((mm) => mm.ministry_id === schedule?.ministry_id).map((mm) => mm.user_id),
+  );
+  const usedIds = new Set<string>([
+    ...currentAssigns.map((a) => a.user_id),
+    ...(slots.map((s) => s.userId).filter(Boolean) as string[]),
+  ]);
+
+  const priorityMemberIds = (positionId: string | null) =>
+    new Set(
+      data.ministryMembers
+        .filter((mm) => mm.ministry_id === schedule?.ministry_id && (positionId ? mm.position_id === positionId : true))
+        .map((mm) => mm.user_id),
+    );
+
+  const addSlot = (positionId: string | null) => {
+    const key = crypto.randomUUID();
+    setSlots((s) => [...s, { key, positionId, userId: null }]);
+    setPickerFor(key);
+    setPickerSearch("");
   };
+  const setSlotUser = (key: string, userId: string) => {
+    setSlots((s) => s.map((sl) => (sl.key === key ? { ...sl, userId } : sl)));
+    setPickerFor(null);
+    setPickerSearch("");
+  };
+  const removeSlot = (key: string) => setSlots((s) => s.filter((sl) => sl.key !== key));
 
   const removeAssign = async (id: string) => {
     const { error } = await supabase.from("schedule_assignments").delete().eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Removido da escala");
+    if (error) return toast.error(error.message);
+    toast.success("Removido");
     onSaved();
   };
 
-  const updateAssignPosition = async (id: string, newPositionId: string | null) => {
-    const { error } = await supabase
-      .from("schedule_assignments")
-      .update({
-        position_id: newPositionId,
-        role_in_schedule: positionName(newPositionId),
-      })
-      .eq("id", id);
-    if (error) {
-      toast.error(error.message);
+  const saveAll = async () => {
+    const ready = slots.filter((s) => s.userId);
+    if (ready.length === 0) {
+      toast.info("Adicione ao menos uma pessoa antes de salvar.");
       return;
     }
+    setSaving(true);
+    const rows = ready.map((s) => ({
+      schedule_id: scheduleId!,
+      user_id: s.userId!,
+      status: "convocado" as const,
+      position_id: s.positionId,
+      role_in_schedule: positionName(s.positionId),
+    }));
+    const { error } = await supabase.from("schedule_assignments").insert(rows);
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${ready.length} convocação(ões) salva(s)`);
+    setSlots([]);
     onSaved();
   };
 
-  const PositionPicker = ({
-    value,
-    onChange,
-    placeholder = "Selecionar cargo",
-  }: {
-    value: string;
-    onChange: (v: string) => void;
-    placeholder?: string;
-  }) => (
-    <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
-      <SelectTrigger className="h-8 w-[140px] text-xs">
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="none">Sem cargo</SelectItem>
-        {ministryPositions.map((p) => (
-          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  const activeSlot = slots.find((s) => s.key === pickerFor);
+  const priorityIds = priorityMemberIds(activeSlot?.positionId ?? null);
+  const q = pickerSearch.trim().toLowerCase();
+  const pickerList = data.profiles
+    .filter((p) => !usedIds.has(p.id) || activeSlot?.userId === p.id)
+    .filter((p) => (q ? p.full_name.toLowerCase().includes(q) : true))
+    .sort((a, b) => {
+      const ap = priorityIds.has(a.id) ? 0 : memberIds.has(a.id) ? 1 : 2;
+      const bp = priorityIds.has(b.id) ? 0 : memberIds.has(b.id) ? 1 : 2;
+      if (ap !== bp) return ap - bp;
+      return a.full_name.localeCompare(b.full_name);
+    })
+    .slice(0, 40);
+
+  const readyCount = slots.filter((s) => s.userId).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {ministry?.emoji} Gerenciar — {ministry?.name}
-          </DialogTitle>
+          <DialogTitle>{ministry?.emoji} {ministry?.name}</DialogTitle>
           <DialogDescription>
-            Convoque voluntários e defina o cargo de cada um na escala.
+            Toque em um cargo para adicionar. Depois escolha a pessoa.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-2">
-          <RequiredPositionsEditor
-            scheduleId={scheduleId!}
-            positions={ministryPositions}
-            existing={data.requiredPositions.filter((r) => r.schedule_id === scheduleId)}
-            onChanged={onSaved}
-          />
-
-          <div>
-            <h4 className="text-sm font-semibold">
-              Convocados ({currentAssigns.length})
-            </h4>
-            <div className="mt-2 space-y-2">
-              {currentAssigns.length === 0 && (
-                <div className="text-sm text-muted-foreground">Nenhum convocado ainda.</div>
-              )}
-              {currentAssigns.map((a) => {
-                const p = data.profiles.find((x) => x.id === a.user_id);
-                return (
-                  <div
-                    key={a.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{p?.full_name ?? "—"}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {statusMeta[a.status].label}
-                      </div>
-                    </div>
-                    {ministryPositions.length > 0 && (
-                      <PositionPicker
-                        value={a.position_id ?? ""}
-                        onChange={(v) => updateAssignPosition(a.id, v || null)}
-                      />
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => removeAssign(a.id)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {suggested.length > 0 && (
+        <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
+          {ministryPositions.length > 0 ? (
             <div>
-              <h4 className="text-sm font-semibold">
-                <Users className="mr-1 inline h-3.5 w-3.5" />
-                Membros do ministério ({suggested.length})
-              </h4>
-              <p className="text-xs text-muted-foreground">Escolha o cargo e clique em Convocar.</p>
-              <div className="mt-2 space-y-2">
-                {suggested.map((p) => {
-                  const mm = data.ministryMembers.find(
-                    (x) => x.user_id === p.id && x.ministry_id === schedule?.ministry_id,
-                  );
-                  const defaultPos = mm?.position_id ?? "";
-                  const currentRowPos = rowPos[p.id] ?? defaultPos;
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Adicionar cargo
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {ministryPositions.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addSlot(p.id)}
+                    className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand/10 transition active:scale-95"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> {p.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => addSlot(null)}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Sem cargo
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => addSlot(null)}
+              className="w-full rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground hover:bg-muted"
+            >
+              <Plus className="mr-1 inline h-3.5 w-3.5" /> Adicionar voluntário
+            </button>
+          )}
+
+          {currentAssigns.length > 0 && (
+            <div>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Já convocados ({currentAssigns.length})
+              </div>
+              <div className="space-y-1.5">
+                {currentAssigns.map((a) => {
+                  const p = data.profiles.find((x) => x.id === a.user_id);
                   return (
-                    <div
-                      key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">{p.full_name}</div>
-                        {mm?.position_id && (
-                          <div className="text-xs text-muted-foreground">
-                            Costuma servir: {positionName(mm.position_id)}
-                          </div>
-                        )}
-                      </div>
-                      {ministryPositions.length > 0 && (
-                        <PositionPicker
-                          value={currentRowPos}
-                          onChange={(v) => setRowPos((r) => ({ ...r, [p.id]: v }))}
-                        />
-                      )}
-                      <Button
-                        size="sm"
-                        onClick={() => addAssign(p.id, mm?.position_id)}
-                      >
-                        Convocar
+                    <div key={a.id} className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 text-sm">
+                      <Badge variant="outline" className="shrink-0 font-normal">
+                        {a.role_in_schedule || "—"}
+                      </Badge>
+                      <span className="min-w-0 flex-1 truncate font-medium">{p?.full_name ?? "—"}</span>
+                      <Badge className={statusMeta[a.status].cls + " shrink-0"} variant="secondary">
+                        {statusMeta[a.status].label}
+                      </Badge>
+                      <Button size="sm" variant="ghost" onClick={() => removeAssign(a.id)}>
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   );
@@ -1011,39 +984,99 @@ function ManageAssignmentsDialog({
             </div>
           )}
 
-          {others.length > 0 && (
-            <details className="rounded-lg border border-border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">
-                Outros voluntários ({others.length})
-              </summary>
-              <div className="mt-2 space-y-2">
-                {others.map((p) => {
-                  const currentRowPos = rowPos[p.id] ?? "";
+          {slots.length > 0 && (
+            <div>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Novos ({slots.length})
+              </div>
+              <div className="space-y-1.5">
+                {slots.map((sl) => {
+                  const person = sl.userId ? data.profiles.find((p) => p.id === sl.userId) : null;
+                  const label = positionName(sl.positionId) || "Sem cargo";
+                  const isPicking = pickerFor === sl.key;
                   return (
-                    <div
-                      key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
-                    >
-                      <span className="min-w-0 flex-1 truncate">{p.full_name}</span>
-                      {ministryPositions.length > 0 && (
-                        <PositionPicker
-                          value={currentRowPos}
-                          onChange={(v) => setRowPos((r) => ({ ...r, [p.id]: v }))}
-                        />
+                    <div key={sl.key} className="rounded-lg border border-brand/30 bg-brand/5 p-2 text-sm">
+                      <div className="flex items-center gap-2">
+                        <Badge className="shrink-0 bg-brand text-brand-foreground">{label}</Badge>
+                        <button
+                          type="button"
+                          onClick={() => { setPickerFor(isPicking ? null : sl.key); setPickerSearch(""); }}
+                          className="min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2 py-1.5 text-left font-medium hover:bg-muted"
+                        >
+                          {person ? person.full_name : <span className="text-muted-foreground">Toque para escolher a pessoa…</span>}
+                        </button>
+                        <Button size="sm" variant="ghost" onClick={() => removeSlot(sl.key)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                      {isPicking && (
+                        <div className="mt-2 space-y-1.5">
+                          <Input
+                            autoFocus
+                            placeholder="Buscar pessoa..."
+                            value={pickerSearch}
+                            onChange={(e) => setPickerSearch(e.target.value)}
+                            className="h-9"
+                          />
+                          <div className="max-h-48 overflow-y-auto rounded-md border border-border bg-background">
+                            {pickerList.length === 0 && (
+                              <div className="p-3 text-center text-xs text-muted-foreground">
+                                Nenhuma pessoa disponível.
+                              </div>
+                            )}
+                            {pickerList.map((p) => {
+                              const isPriority = priorityIds.has(p.id);
+                              const isMember = memberIds.has(p.id);
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => setSlotUser(sl.key, p.id)}
+                                  className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left text-sm last:border-0 hover:bg-muted"
+                                >
+                                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                                    {p.full_name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <span className="min-w-0 flex-1 truncate">{p.full_name}</span>
+                                  {isPriority && (
+                                    <Badge className="shrink-0 bg-emerald-500/15 text-[10px] text-emerald-700 dark:text-emerald-300" variant="secondary">
+                                      Cargo
+                                    </Badge>
+                                  )}
+                                  {!isPriority && isMember && (
+                                    <Badge variant="outline" className="shrink-0 text-[10px]">Do ministério</Badge>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => addAssign(p.id)}>
-                        Convocar
-                      </Button>
                     </div>
                   );
                 })}
               </div>
-            </details>
+            </div>
+          )}
+
+          {currentAssigns.length === 0 && slots.length === 0 && (
+            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              Comece adicionando um cargo acima.
+            </div>
           )}
         </div>
 
-        <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>Fechar</Button>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+            Fechar
+          </Button>
+          <Button
+            onClick={saveAll}
+            disabled={saving || readyCount === 0}
+            className="w-full sm:w-auto"
+          >
+            {saving ? "Salvando..." : readyCount > 0 ? `Salvar ${readyCount} convocação(ões)` : "Salvar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
