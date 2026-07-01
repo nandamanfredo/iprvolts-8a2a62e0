@@ -38,6 +38,8 @@ type Ministry = {
   emoji: string | null;
   color: string | null;
   leader_id: string | null;
+  whatsapp_template_name: string | null;
+  whatsapp_template_lang: string | null;
 };
 type Member = {
   id: string;
@@ -456,6 +458,8 @@ function MinistryDialog({
       emoji: ministry.emoji,
       color: ministry.color,
       leader_id: ministry.leader_id,
+      whatsapp_template_name: ministry.whatsapp_template_name,
+      whatsapp_template_lang: ministry.whatsapp_template_lang ?? "pt_BR",
     });
     setEditing(true);
   };
@@ -469,6 +473,8 @@ function MinistryDialog({
         emoji: form.emoji ?? null,
         color: form.color ?? null,
         leader_id: form.leader_id || null,
+        whatsapp_template_name: form.whatsapp_template_name?.trim() || null,
+        whatsapp_template_lang: form.whatsapp_template_lang?.trim() || "pt_BR",
       })
       .eq("id", ministry.id);
     setSaving(false);
@@ -723,6 +729,41 @@ function MinistryDialog({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="rounded-lg border border-border p-3 space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                WhatsApp automático (Meta Cloud API)
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2 sm:col-span-1">
+                  <Label>Nome do template aprovado</Label>
+                  <Input
+                    placeholder="ex: convocacao_ministerio"
+                    value={form.whatsapp_template_name ?? ""}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, whatsapp_template_name: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <Label>Idioma</Label>
+                  <Input
+                    placeholder="pt_BR"
+                    value={form.whatsapp_template_lang ?? "pt_BR"}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, whatsapp_template_lang: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Cadastre o template no <b>Meta Business → WhatsApp → Templates</b> e
+                cole o <b>nome exato</b> aqui. Variáveis esperadas na ordem:{" "}
+                <code>{"{{1}}"}</code> nome, <code>{"{{2}}"}</code> evento,{" "}
+                <code>{"{{3}}"}</code> data/hora, <code>{"{{4}}"}</code> cargo,{" "}
+                <code>{"{{5}}"}</code> local.
+              </p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setEditing(false)} disabled={saving}>

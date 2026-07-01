@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp.functions";
 import {
   Calendar,
   Plus,
@@ -61,6 +63,8 @@ type Ministry = {
   name: string;
   emoji: string | null;
   color: string | null;
+  whatsapp_template_name: string | null;
+  whatsapp_template_lang: string | null;
 };
 type Schedule = {
   id: string;
@@ -94,7 +98,7 @@ async function fetchAll() {
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
-    supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
+    supabase.from("ministries").select("id, slug, name, emoji, color, whatsapp_template_name, whatsapp_template_lang").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
@@ -173,6 +177,8 @@ function EscalasPage() {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const canManage = role === "admin" || role === "lider";
+  const sendWa = useServerFn(sendWhatsAppTemplate);
+
 
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["escalas"], queryFn: fetchAll, retry: 1 });
 
@@ -547,7 +553,56 @@ function EscalasPage() {
                                   size="sm"
                                   variant="outline"
                                   className="gap-1 border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
-                                  onClick={() => {
+                                  onClick={async () => {
+                                    const positionNameOf = (a: Assignment) => a.role_in_schedule || "";
+                                    const dateStr = fmtDate(ev.starts_at);
+                                    const location = ev.location || "";
+                                    // Se o ministério tem template Meta configurado, envia automático
+                                    if (min?.whatsapp_template_name) {
+                                      const recipients = assigns.flatMap((a) => {
+                                        const p = profilesById.get(a.user_id);
+                                        if (!p) return [];
+                                        const phone = normalizePhone(p.whatsapp || p.phone);
+                                        if (!phone) return [];
+                                        return [{
+                                          to: phone,
+                                          userId: p.id,
+                                          assignmentId: a.id,
+                                          variables: [
+                                            p.full_name.split(" ")[0],
+                                            ev.title,
+                                            dateStr,
+                                            positionNameOf(a) || "—",
+                                            location || "—",
+                                          ],
+                                        }];
+                                      });
+                                      const missing = assigns.length - recipients.length;
+                                      if (recipients.length === 0) {
+                                        toast.error("Nenhum convocado tem WhatsApp cadastrado.");
+                                        return;
+                                      }
+                                      try {
+                                        toast.loading("Enviando mensagens…", { id: "wa-send" });
+                                        const res = await sendWa({ data: {
+                                          templateName: min.whatsapp_template_name,
+                                          languageCode: min.whatsapp_template_lang || "pt_BR",
+                                          recipients,
+                                        }});
+                                        toast.dismiss("wa-send");
+                                        if (res.sent > 0) toast.success(`Enviadas ${res.sent} mensagem(ns).`);
+                                        if (res.failed > 0) {
+                                          const first = res.results.find((r) => !r.ok)?.error;
+                                          toast.error(`${res.failed} falharam. ${first ?? ""}`);
+                                        }
+                                        if (missing > 0) toast.warning(`${missing} sem número cadastrado.`);
+                                      } catch (e: any) {
+                                        toast.dismiss("wa-send");
+                                        toast.error(e?.message ?? "Falha no envio automático.");
+                                      }
+                                      return;
+                                    }
+                                    // Fallback: wa.me
                                     let sent = 0, missing = 0;
                                     assigns.forEach((a, idx) => {
                                       const p = profilesById.get(a.user_id);
@@ -555,14 +610,13 @@ function EscalasPage() {
                                       const msg = buildWaMessage({
                                         personName: p.full_name,
                                         eventTitle: ev.title,
-                                        eventDate: fmtDate(ev.starts_at),
+                                        eventDate: dateStr,
                                         ministryName: min?.name ?? "Ministério",
                                         positionName: a.role_in_schedule,
                                         location: ev.location,
                                       });
                                       const phone = normalizePhone(p.whatsapp || p.phone);
                                       if (!phone) { missing++; return; }
-                                      // Stagger so the browser doesn't block popups
                                       setTimeout(() => {
                                         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
                                       }, idx * 350);
