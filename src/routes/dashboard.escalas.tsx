@@ -325,6 +325,16 @@ function EscalasPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  if (error) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-red-500/30 bg-red-500/5 p-6 text-center">
+        <h2 className="font-display text-lg font-bold text-red-700 dark:text-red-300">Não foi possível carregar as escalas</h2>
+        <p className="mt-2 break-words text-sm text-muted-foreground">{(error as Error).message}</p>
+        <Button onClick={() => refetch()} className="mt-4">Tentar novamente</Button>
+      </div>
+    );
+  }
+
   if (isLoading || !data) {
     return (
       <div className="flex h-64 items-center justify-center">
