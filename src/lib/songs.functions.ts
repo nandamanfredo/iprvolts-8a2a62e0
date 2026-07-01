@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
- * Uses Lovable AI to fetch lyrics + chord chart + key for a song.
- * Returns markdown-ish chord chart with chord names above lyric lines.
+ * Usa Lovable AI (Gemini Pro) para buscar cifra completa de uma música cristã brasileira.
+ * Formato inline: [C]Letra da mú[G]sica  — mesmo estilo do Cifra Club.
  */
 export const importSongFromAI = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -13,16 +13,28 @@ export const importSongFromAI = createServerFn({ method: "POST" })
     if (!key) throw new Error("LOVABLE_API_KEY ausente");
 
     const query = `${data.title}${data.artist ? " - " + data.artist : ""}`;
-    const sys = `Você é um especialista em música cristã/gospel brasileira. Para a música solicitada, devolva um JSON com:
+
+    const sys = `Você é um cifrador profissional de músicas cristãs brasileiras (louvor/gospel), especialista em transcrever cifras no formato padrão do Cifra Club.
+
+REGRAS OBRIGATÓRIAS:
+1. Use SEMPRE cifras cristãs conhecidas e populares. Se a música existir no Cifra Club, use a versão mais popular (mais votada).
+2. Não invente acordes. Se não souber com certeza, retorne "chords" vazio e "lyrics" completa.
+3. Cifra em formato INLINE: [Acorde]sílaba, exatamente como no Cifra Club. Exemplo:
+   [G]Grande é o [D]Senhor e mui [Em]digno de lou[C]vor
+4. Marque seções entre chaves antes de cada bloco: {Intro}, {Verso 1}, {Refrão}, {Ponte}, {Solo}, {Final}
+5. Preserve quebras de linha originais da música.
+6. Use notação BR: Dó=C, Ré=D, Mi=E, Fá=F, Sol=G, Lá=A, Si=B. Acordes menores com "m" minúsculo (Am, Em).
+7. Tom original: use o tom REAL da gravação principal.
+
+Responda APENAS com JSON válido (sem markdown, sem \`\`\`), formato:
 {
-  "title": string,
-  "artist": string,
-  "original_key": string (ex: "G", "C#m"),
-  "bpm": number | null,
-  "lyrics": string (letra completa formatada com seções [Verso 1], [Refrão] etc),
-  "chords": string (cifra COMPLETA no formato texto: linhas de acordes ACIMA das linhas de letra correspondentes, separando seções com [Verso], [Refrão], [Ponte] etc)
-}
-Use os acordes mais comuns na prática. Se não souber, responda com o melhor palpite. SOMENTE JSON, sem markdown.`;
+  "title": "nome da música",
+  "artist": "artista",
+  "original_key": "G",
+  "bpm": 72,
+  "lyrics": "letra completa com quebras \\n",
+  "chords": "cifra completa inline no formato acima"
+}`;
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -31,12 +43,13 @@ Use os acordes mais comuns na prática. Se não souber, responda com o melhor pa
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "google/gemini-2.5-pro",
         messages: [
           { role: "system", content: sys },
-          { role: "user", content: `Música: ${query}${data.youtubeUrl ? "\nYouTube: " + data.youtubeUrl : ""}` },
+          { role: "user", content: `Traga a cifra completa desta música cristã brasileira:\n\nMúsica: ${query}${data.youtubeUrl ? "\nReferência YouTube: " + data.youtubeUrl : ""}\n\nBusque a versão mais popular do Cifra Club. Retorne SOMENTE o JSON.` },
         ],
         response_format: { type: "json_object" },
+        temperature: 0.2,
       }),
     });
 
