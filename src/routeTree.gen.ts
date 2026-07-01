@@ -17,7 +17,9 @@ import { Route as DashboardVoluntariosRouteImport } from './routes/dashboard.vol
 import { Route as DashboardRepertorioRouteImport } from './routes/dashboard.repertorio'
 import { Route as DashboardRelatoriosRouteImport } from './routes/dashboard.relatorios'
 import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
+import { Route as DashboardMensagensRouteImport } from './routes/dashboard.mensagens'
 import { Route as DashboardEscalasRouteImport } from './routes/dashboard.escalas'
+import { Route as DashboardConfiguracoesRouteImport } from './routes/dashboard.configuracoes'
 import { Route as DashboardComunicadosRouteImport } from './routes/dashboard.comunicados'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
 import { Route as DashboardCifraSongIdRouteImport } from './routes/dashboard.cifra.$songId'
@@ -63,9 +65,19 @@ const DashboardMinisteriosRoute = DashboardMinisteriosRouteImport.update({
   path: '/ministerios',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardMensagensRoute = DashboardMensagensRouteImport.update({
+  id: '/mensagens',
+  path: '/mensagens',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardEscalasRoute = DashboardEscalasRouteImport.update({
   id: '/escalas',
   path: '/escalas',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardConfiguracoesRoute = DashboardConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardComunicadosRoute = DashboardComunicadosRouteImport.update({
@@ -95,7 +107,9 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
+  '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
+  '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
@@ -109,7 +123,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
+  '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
+  '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
@@ -125,7 +141,9 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
+  '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
+  '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
   '/dashboard/relatorios': typeof DashboardRelatoriosRoute
   '/dashboard/repertorio': typeof DashboardRepertorioRoute
@@ -142,7 +160,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/$section'
     | '/dashboard/comunicados'
+    | '/dashboard/configuracoes'
     | '/dashboard/escalas'
+    | '/dashboard/mensagens'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
     | '/dashboard/repertorio'
@@ -156,7 +176,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard/$section'
     | '/dashboard/comunicados'
+    | '/dashboard/configuracoes'
     | '/dashboard/escalas'
+    | '/dashboard/mensagens'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
     | '/dashboard/repertorio'
@@ -171,7 +193,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/$section'
     | '/dashboard/comunicados'
+    | '/dashboard/configuracoes'
     | '/dashboard/escalas'
+    | '/dashboard/mensagens'
     | '/dashboard/ministerios'
     | '/dashboard/relatorios'
     | '/dashboard/repertorio'
@@ -245,11 +269,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMinisteriosRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/mensagens': {
+      id: '/dashboard/mensagens'
+      path: '/mensagens'
+      fullPath: '/dashboard/mensagens'
+      preLoaderRoute: typeof DashboardMensagensRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/escalas': {
       id: '/dashboard/escalas'
       path: '/escalas'
       fullPath: '/dashboard/escalas'
       preLoaderRoute: typeof DashboardEscalasRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/configuracoes': {
+      id: '/dashboard/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/dashboard/configuracoes'
+      preLoaderRoute: typeof DashboardConfiguracoesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/comunicados': {
@@ -286,7 +324,9 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardSectionRoute: typeof DashboardSectionRoute
   DashboardComunicadosRoute: typeof DashboardComunicadosRoute
+  DashboardConfiguracoesRoute: typeof DashboardConfiguracoesRoute
   DashboardEscalasRoute: typeof DashboardEscalasRoute
+  DashboardMensagensRoute: typeof DashboardMensagensRoute
   DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
   DashboardRelatoriosRoute: typeof DashboardRelatoriosRoute
   DashboardRepertorioRoute: typeof DashboardRepertorioRoute
@@ -299,7 +339,9 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSectionRoute: DashboardSectionRoute,
   DashboardComunicadosRoute: DashboardComunicadosRoute,
+  DashboardConfiguracoesRoute: DashboardConfiguracoesRoute,
   DashboardEscalasRoute: DashboardEscalasRoute,
+  DashboardMensagensRoute: DashboardMensagensRoute,
   DashboardMinisteriosRoute: DashboardMinisteriosRoute,
   DashboardRelatoriosRoute: DashboardRelatoriosRoute,
   DashboardRepertorioRoute: DashboardRepertorioRoute,
