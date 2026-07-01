@@ -8,10 +8,17 @@ const RecipientSchema = z.object({
 });
 
 const InputSchema = z.object({
-  scheduleId: z.string().uuid().optional(),
   templateName: z.string().min(1),
   languageCode: z.string().default("pt_BR"),
-  recipients: z.array(RecipientSchema).min(1).max(200),
+  recipients: z
+    .array(
+      RecipientSchema.extend({
+        assignmentId: z.string().uuid().nullable().optional(),
+        userId: z.string().uuid().nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(200),
 });
 
 type SendResult = {
@@ -80,21 +87,23 @@ export const sendWhatsAppTemplate = createServerFn({ method: "POST" })
             json?.error?.message || json?.error?.error_user_msg || `HTTP ${resp.status}`;
           results.push({ to: r.to, ok: false, error: errMsg });
           await context.supabase.from("whatsapp_messages").insert({
-            schedule_id: data.scheduleId ?? null,
             to_phone: r.to,
             body: JSON.stringify(body.template),
             status: "failed",
             error: errMsg,
+            user_id: r.userId ?? null,
+            related_assignment_id: r.assignmentId ?? null,
           });
         } else {
           const mid = json?.messages?.[0]?.id as string | undefined;
           results.push({ to: r.to, ok: true, messageId: mid });
           await context.supabase.from("whatsapp_messages").insert({
-            schedule_id: data.scheduleId ?? null,
             to_phone: r.to,
             body: JSON.stringify(body.template),
             status: "sent",
             provider_message_id: mid ?? null,
+            user_id: r.userId ?? null,
+            related_assignment_id: r.assignmentId ?? null,
           });
         }
       } catch (e: any) {
