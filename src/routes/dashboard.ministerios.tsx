@@ -38,6 +38,8 @@ type Ministry = {
   emoji: string | null;
   color: string | null;
   leader_id: string | null;
+  whatsapp_template_name: string | null;
+  whatsapp_template_lang: string | null;
 };
 type Member = {
   id: string;
@@ -456,6 +458,8 @@ function MinistryDialog({
       emoji: ministry.emoji,
       color: ministry.color,
       leader_id: ministry.leader_id,
+      whatsapp_template_name: ministry.whatsapp_template_name,
+      whatsapp_template_lang: ministry.whatsapp_template_lang ?? "pt_BR",
     });
     setEditing(true);
   };
@@ -469,6 +473,8 @@ function MinistryDialog({
         emoji: form.emoji ?? null,
         color: form.color ?? null,
         leader_id: form.leader_id || null,
+        whatsapp_template_name: form.whatsapp_template_name?.trim() || null,
+        whatsapp_template_lang: form.whatsapp_template_lang?.trim() || "pt_BR",
       })
       .eq("id", ministry.id);
     setSaving(false);
