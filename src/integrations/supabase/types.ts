@@ -166,6 +166,33 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          from_user: string
+          id: string
+          read_at: string | null
+          to_user: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          from_user: string
+          id?: string
+          read_at?: string | null
+          to_user: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          from_user?: string
+          id?: string
+          read_at?: string | null
+          to_user?: string
+        }
+        Relationships: []
+      }
       ministries: {
         Row: {
           color: string | null
