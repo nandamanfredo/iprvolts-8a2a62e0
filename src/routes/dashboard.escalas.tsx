@@ -95,7 +95,7 @@ async function fetchAll() {
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
-    supabase.from("profiles").select("id, full_name, email, avatar_url"),
+    supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
     supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
