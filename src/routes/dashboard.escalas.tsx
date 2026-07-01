@@ -61,6 +61,8 @@ type Ministry = {
   name: string;
   emoji: string | null;
   color: string | null;
+  whatsapp_template_name: string | null;
+  whatsapp_template_lang: string | null;
 };
 type Schedule = {
   id: string;
@@ -94,7 +96,7 @@ async function fetchAll() {
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
-    supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
+    supabase.from("ministries").select("id, slug, name, emoji, color, whatsapp_template_name, whatsapp_template_lang").order("name"),
     supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
