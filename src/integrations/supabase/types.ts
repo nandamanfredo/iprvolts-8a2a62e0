@@ -204,6 +204,8 @@ export type Database = {
           message_template: string | null
           name: string
           slug: string
+          whatsapp_template_lang: string
+          whatsapp_template_name: string | null
         }
         Insert: {
           color?: string | null
@@ -215,6 +217,8 @@ export type Database = {
           message_template?: string | null
           name: string
           slug: string
+          whatsapp_template_lang?: string
+          whatsapp_template_name?: string | null
         }
         Update: {
           color?: string | null
@@ -226,6 +230,8 @@ export type Database = {
           message_template?: string | null
           name?: string
           slug?: string
+          whatsapp_template_lang?: string
+          whatsapp_template_name?: string | null
         }
         Relationships: []
       }
