@@ -77,7 +77,7 @@ type Assignment = {
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
 };
-type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
+type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null; phone: string | null; whatsapp: string | null };
 type MinistryMember = {
   id: string;
   ministry_id: string;
