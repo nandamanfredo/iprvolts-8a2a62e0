@@ -174,7 +174,7 @@ function EscalasPage() {
   const qc = useQueryClient();
   const canManage = role === "admin" || role === "lider";
 
-  const { data, isLoading } = useQuery({ queryKey: ["escalas"], queryFn: fetchAll });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["escalas"], queryFn: fetchAll, retry: 1 });
 
   const [eventDialog, setEventDialog] = useState(false);
   const [scheduleDialog, setScheduleDialog] = useState<{ open: boolean; eventId?: string }>({
