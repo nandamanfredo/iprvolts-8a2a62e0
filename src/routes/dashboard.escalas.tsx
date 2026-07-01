@@ -177,6 +177,8 @@ function EscalasPage() {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const canManage = role === "admin" || role === "lider";
+  const sendWa = useServerFn(sendWhatsAppTemplate);
+
 
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["escalas"], queryFn: fetchAll, retry: 1 });
 
