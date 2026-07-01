@@ -15,6 +15,7 @@ import {
   Wand2,
   Sparkles,
   Star,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,7 +77,7 @@ type Assignment = {
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
 };
-type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null };
+type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null; phone: string | null; whatsapp: string | null };
 type MinistryMember = {
   id: string;
   ministry_id: string;
@@ -94,7 +95,7 @@ async function fetchAll() {
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color").order("name"),
-    supabase.from("profiles").select("id, full_name, email, avatar_url"),
+    supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
     supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
@@ -129,6 +130,44 @@ const statusMeta: Record<Assignment["status"], { label: string; cls: string }> =
   recusado: { label: "Recusou", cls: "bg-red-500/15 text-red-700 dark:text-red-300" },
   substituido: { label: "Substituído", cls: "bg-muted text-muted-foreground" },
 };
+
+function normalizePhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  return digits.startsWith("55") ? digits : `55${digits}`;
+}
+
+function buildWaMessage(opts: {
+  personName: string;
+  eventTitle: string;
+  eventDate: string;
+  ministryName: string;
+  positionName?: string | null;
+  location?: string | null;
+}) {
+  const lines = [
+    `Olá, ${opts.personName.split(" ")[0]}! 🙏`,
+    ``,
+    `Você foi convocado(a) para servir na 14ª IPR:`,
+    `📅 *${opts.eventTitle}*`,
+    `🕐 ${opts.eventDate}`,
+    `⛪ Ministério: ${opts.ministryName}${opts.positionName ? ` — ${opts.positionName}` : ""}`,
+  ];
+  if (opts.location) lines.push(`📍 ${opts.location}`);
+  lines.push(``, `Por favor, confirme sua presença no app. Deus abençoe! ✨`);
+  return lines.join("\n");
+}
+
+function openWhatsApp(phone: string | null | undefined, message: string): boolean {
+  const p = normalizePhone(phone);
+  if (!p) {
+    toast.error("Voluntário sem número de WhatsApp cadastrado.");
+    return false;
+  }
+  window.open(`https://wa.me/${p}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  return true;
+}
 
 function EscalasPage() {
   const { user, role } = useAuth();
@@ -474,7 +513,7 @@ function EscalasPage() {
                             </div>
                           </div>
                           {canManage && (
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 flex-wrap">
                               <Button
                                 size="sm"
                                 variant="secondary"
@@ -493,6 +532,40 @@ function EscalasPage() {
                               >
                                 <UserPlus className="h-3.5 w-3.5" /> Convocar
                               </Button>
+                              {assigns.length > 0 && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-1 border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                                  onClick={() => {
+                                    let sent = 0, missing = 0;
+                                    assigns.forEach((a, idx) => {
+                                      const p = profilesById.get(a.user_id);
+                                      if (!p) return;
+                                      const msg = buildWaMessage({
+                                        personName: p.full_name,
+                                        eventTitle: ev.title,
+                                        eventDate: fmtDate(ev.starts_at),
+                                        ministryName: min?.name ?? "Ministério",
+                                        positionName: a.role_in_schedule,
+                                        location: ev.location,
+                                      });
+                                      const phone = normalizePhone(p.whatsapp || p.phone);
+                                      if (!phone) { missing++; return; }
+                                      // Stagger so the browser doesn't block popups
+                                      setTimeout(() => {
+                                        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+                                      }, idx * 350);
+                                      sent++;
+                                    });
+                                    if (sent > 0) toast.success(`Abrindo WhatsApp para ${sent} pessoa(s)…`);
+                                    if (missing > 0) toast.warning(`${missing} sem número cadastrado.`);
+                                  }}
+                                  title="Enviar WhatsApp para todos os convocados"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" /> Avisar todos
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -511,10 +584,11 @@ function EscalasPage() {
                           <div className="mt-4 flex flex-wrap gap-2">
                             {assigns.map((a) => {
                               const p = profilesById.get(a.user_id);
+                              const hasPhone = !!normalizePhone(p?.whatsapp || p?.phone);
                               return (
                                 <div
                                   key={a.id}
-                                  className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-sm"
+                                  className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-2 text-sm"
                                 >
                                   <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
                                     {(p?.full_name ?? "?").charAt(0).toUpperCase()}
@@ -531,6 +605,29 @@ function EscalasPage() {
                                   >
                                     {statusMeta[a.status].label}
                                   </Badge>
+                                  {canManage && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (!p) return;
+                                        openWhatsApp(
+                                          p.whatsapp || p.phone,
+                                          buildWaMessage({
+                                            personName: p.full_name,
+                                            eventTitle: ev.title,
+                                            eventDate: fmtDate(ev.starts_at),
+                                            ministryName: min?.name ?? "Ministério",
+                                            positionName: a.role_in_schedule,
+                                            location: ev.location,
+                                          }),
+                                        );
+                                      }}
+                                      title={hasPhone ? "Enviar WhatsApp" : "Sem número cadastrado"}
+                                      className={`ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition ${hasPhone ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300" : "bg-muted text-muted-foreground opacity-50"}`}
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })}
