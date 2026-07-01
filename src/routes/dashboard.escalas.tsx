@@ -131,6 +131,44 @@ const statusMeta: Record<Assignment["status"], { label: string; cls: string }> =
   substituido: { label: "Substituído", cls: "bg-muted text-muted-foreground" },
 };
 
+function normalizePhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  return digits.startsWith("55") ? digits : `55${digits}`;
+}
+
+function buildWaMessage(opts: {
+  personName: string;
+  eventTitle: string;
+  eventDate: string;
+  ministryName: string;
+  positionName?: string | null;
+  location?: string | null;
+}) {
+  const lines = [
+    `Olá, ${opts.personName.split(" ")[0]}! 🙏`,
+    ``,
+    `Você foi convocado(a) para servir na 14ª IPR:`,
+    `📅 *${opts.eventTitle}*`,
+    `🕐 ${opts.eventDate}`,
+    `⛪ Ministério: ${opts.ministryName}${opts.positionName ? ` — ${opts.positionName}` : ""}`,
+  ];
+  if (opts.location) lines.push(`📍 ${opts.location}`);
+  lines.push(``, `Por favor, confirme sua presença no app. Deus abençoe! ✨`);
+  return lines.join("\n");
+}
+
+function openWhatsApp(phone: string | null | undefined, message: string): boolean {
+  const p = normalizePhone(phone);
+  if (!p) {
+    toast.error("Voluntário sem número de WhatsApp cadastrado.");
+    return false;
+  }
+  window.open(`https://wa.me/${p}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  return true;
+}
+
 function EscalasPage() {
   const { user, role } = useAuth();
   const qc = useQueryClient();
