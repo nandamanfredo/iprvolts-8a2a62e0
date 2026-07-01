@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star } from "lucide-react";
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { createVolunteer } from "@/lib/admin-volunteers.functions";
+import { formatBrPhone, normalizeBrPhone, toWaNumber } from "@/lib/phone";
 
 export const Route = createFileRoute("/dashboard/voluntarios")({
   component: VoluntariosPage,
@@ -441,18 +442,46 @@ function VolunteerDialog({
   onClose: () => void;
   onChangeRole: (r: AppRole) => void;
 }) {
+  const qc = useQueryClient();
+  const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [savingContact, setSavingContact] = useState(false);
+
+  React.useEffect(() => {
+    if (profile) {
+      setPhone(profile.phone ? formatBrPhone(profile.phone) : "");
+      setWhatsapp(profile.whatsapp ? formatBrPhone(profile.whatsapp) : "");
+    }
+  }, [profile]);
+
   if (!profile) return null;
-  const wa = (profile.whatsapp || profile.phone || "").replace(/\D/g, "");
+  const wa = toWaNumber(profile.whatsapp || profile.phone || "");
+
+  const saveContact = async () => {
+    let phoneNorm: string | null = null;
+    let waNorm: string | null = null;
+    if (phone.trim()) {
+      phoneNorm = normalizeBrPhone(phone);
+      if (!phoneNorm) return toast.error("Telefone inválido (DDD + número)");
+    }
+    if (whatsapp.trim()) {
+      waNorm = normalizeBrPhone(whatsapp);
+      if (!waNorm) return toast.error("WhatsApp inválido (DDD + celular com 9)");
+    }
+    setSavingContact(true);
+    const { error } = await supabase.from("profiles").update({ phone: phoneNorm, whatsapp: waNorm }).eq("id", profile.id);
+    setSavingContact(false);
+    if (error) return toast.error(error.message);
+    toast.success("Contato atualizado");
+    qc.invalidateQueries({ queryKey: ["volunteers-all"] });
+  };
 
   return (
     <Dialog open={!!profile} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-full font-display text-lg font-bold text-brand-foreground"
-              style={{ background: "var(--gradient-brand)" }}
-            >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full font-display text-lg font-bold text-brand-foreground" style={{ background: "var(--gradient-brand)" }}>
               {(profile.full_name || "?").charAt(0).toUpperCase()}
             </div>
             <div>
@@ -467,8 +496,30 @@ function VolunteerDialog({
 
           <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
             <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {profile.email || "—"}</div>
-            <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone || profile.whatsapp || "—"}</div>
           </div>
+
+          {isAdmin ? (
+            <div className="space-y-3 rounded-xl border border-border p-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contato</div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-xs">Telefone</Label>
+                  <Input value={phone} onChange={(e) => setPhone(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))} placeholder="(42) 99999-8888" inputMode="tel"/>
+                </div>
+                <div>
+                  <Label className="text-xs">WhatsApp</Label>
+                  <Input value={whatsapp} onChange={(e) => setWhatsapp(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))} placeholder="(42) 99999-8888" inputMode="tel"/>
+                </div>
+              </div>
+              <Button size="sm" onClick={saveContact} disabled={savingContact} className="w-full">
+                {savingContact ? "Salvando..." : "Salvar contato"}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
+              <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone ? formatBrPhone(profile.phone) : profile.whatsapp ? formatBrPhone(profile.whatsapp) : "—"}</div>
+            </div>
+          )}
 
           <div>
             <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ministérios</div>
@@ -503,9 +554,7 @@ function VolunteerDialog({
         <DialogFooter>
           {wa && (
             <Button asChild variant="outline">
-              <a href={`https://wa.me/${wa.startsWith("55") ? wa : "55" + wa}`} target="_blank" rel="noreferrer">
-                WhatsApp
-              </a>
+              <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">WhatsApp</a>
             </Button>
           )}
           <Button onClick={onClose}>Fechar</Button>
@@ -514,3 +563,4 @@ function VolunteerDialog({
     </Dialog>
   );
 }
+
