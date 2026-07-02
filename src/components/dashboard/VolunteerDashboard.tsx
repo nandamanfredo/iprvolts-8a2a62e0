@@ -29,7 +29,7 @@ export function VolunteerDashboard() {
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest opacity-75">Seu próximo evento</div>
             <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">Culto de Domingo</div>
-            <div className="mt-1 text-sm opacity-80">22 de junho · Ministério de Louvor · Cantor</div>
+            <div className="mt-1 text-sm opacity-80">
           </div>
           <div className="text-right">
             <div className="font-display text-4xl font-bold">10:00</div>
