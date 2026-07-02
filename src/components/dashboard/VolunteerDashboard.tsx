@@ -33,7 +33,7 @@ export function VolunteerDashboard() {
           </div>
           <div className="text-right">
             <div className="font-display text-4xl font-bold">10:00</div>
-            <div className="text-xs opacity-75">Dom · 22 Jun</div>
+            <div className="text-xs opacity-75">Dom · 05 Julho</div>
           </div>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
