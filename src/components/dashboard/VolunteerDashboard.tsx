@@ -1,4 +1,4 @@
-iimport { motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Calendar, CheckCircle2, Music, Bell } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
