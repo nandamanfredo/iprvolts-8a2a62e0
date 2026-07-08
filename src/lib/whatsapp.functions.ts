@@ -41,16 +41,16 @@ export const sendWhatsAppTemplate = createServerFn({ method: "POST" })
       );
     }
 
-    // Permissão: admin ou líder
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    const { data: isLider } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "lider",
-    });
-    if (!isAdmin && !isLider) throw new Error("Sem permissão para enviar mensagens.");
+    // Permissão: admin ou líder (has_role foi movido para schema privado)
+    const { data: roles } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    const roleSet = new Set((roles ?? []).map((r) => r.role));
+    if (!roleSet.has("admin") && !roleSet.has("lider")) {
+      throw new Error("Sem permissão para enviar mensagens.");
+    }
+
 
     const url = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`;
     const results: SendResult[] = [];
