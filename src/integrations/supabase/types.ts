@@ -700,27 +700,6 @@ export type Database = {
       }
     }
     Views: {
-      ministry_member_directory: {
-        Row: {
-          avatar_url: string | null
-          bio: string | null
-          full_name: string | null
-          id: string | null
-        }
-        Insert: {
-          avatar_url?: string | null
-          bio?: string | null
-          full_name?: string | null
-          id?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          bio?: string | null
-          full_name?: string | null
-          id?: string | null
-        }
-        Relationships: []
-      }
       volunteer_service_stats: {
         Row: {
           full_name: string | null
