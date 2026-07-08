@@ -28,18 +28,22 @@ export function NotificationBell() {
     let cancelled = false;
 
     const load = async () => {
+      const sinceIso = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+      const nowIso = new Date().toISOString();
       const [a, sa] = await Promise.all([
         supabase
           .from("announcements")
           .select("id, title, body, created_at, ministry_id")
+          .gte("created_at", sinceIso)
           .order("created_at", { ascending: false })
           .limit(15),
         supabase
           .from("schedule_assignments")
           .select("id, created_at, schedule:schedule_id(id, event:event_id(title, starts_at))")
           .eq("user_id", user.id)
+          .gte("created_at", sinceIso)
           .order("created_at", { ascending: false })
-          .limit(10),
+          .limit(20),
       ]);
 
       const list: Item[] = [];
@@ -56,6 +60,8 @@ export function NotificationBell() {
       (sa.data ?? []).forEach((row: any) => {
         const ev = row.schedule?.event;
         if (!ev) return;
+        // Só notifica escalas para eventos futuros
+        if (new Date(ev.starts_at).toISOString() < nowIso) return;
         list.push({
           kind: "assignment",
           id: row.id,
@@ -68,6 +74,7 @@ export function NotificationBell() {
       list.sort((x, y) => +new Date(y.at) - +new Date(x.at));
       if (!cancelled) setItems(list.slice(0, 20));
     };
+
 
     load();
 
