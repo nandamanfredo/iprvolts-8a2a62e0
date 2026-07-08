@@ -137,7 +137,7 @@ function ConfigPage() {
 
         <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 flex-shrink-0"/>
-          <span>Para trocar seu e-mail ou senha, entre em contato com um administrador da 14ª IPR.</span>
+          <span>Para trocar seu e-mail, entre em contato com um administrador da 14ª IPR.</span>
         </div>
 
         <div className="flex justify-end">
@@ -146,6 +146,59 @@ function ConfigPage() {
           </Button>
         </div>
       </div>
+
+      <PasswordCard />
     </div>
   );
 }
+
+function PasswordCard() {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const change = async () => {
+    if (pw.length < 8) return toast.error("A senha precisa ter ao menos 8 caracteres");
+    if (pw !== pw2) return toast.error("As senhas não coincidem");
+    setSaving(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    setPw(""); setPw2("");
+    toast.success("Senha atualizada com sucesso");
+  };
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
+      <div className="flex items-center gap-2">
+        <KeyRound className="h-5 w-5 text-brand"/>
+        <h2 className="font-display text-lg font-bold">Alterar senha</h2>
+      </div>
+      <p className="text-sm text-muted-foreground">Defina uma nova senha de acesso. Use ao menos 8 caracteres.</p>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label>Nova senha</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>
+            <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="pl-9" autoComplete="new-password"/>
+          </div>
+        </div>
+        <div>
+          <Label>Confirmar senha</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>
+            <Input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} className="pl-9" autoComplete="new-password"/>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <Button onClick={change} disabled={saving || !pw || !pw2} className="gap-2">
+          <Save className="h-4 w-4"/>{saving ? "Salvando..." : "Atualizar senha"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
