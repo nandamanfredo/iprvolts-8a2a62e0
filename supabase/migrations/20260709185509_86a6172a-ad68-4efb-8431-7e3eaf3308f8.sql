@@ -1,2 +1,0 @@
-REVOKE ALL ON FUNCTION private.is_ministry_member_of_schedule(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.is_ministry_member_of_schedule(uuid, uuid) TO service_role;
