@@ -192,6 +192,14 @@ function EscalasPage() {
     open: false,
   });
   const [periodDialog, setPeriodDialog] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
 
   // Mutations
   const respond = useMutation({
