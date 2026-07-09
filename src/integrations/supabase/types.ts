@@ -715,6 +715,10 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      is_ministry_member_of_schedule: {
+        Args: { _schedule_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "lider" | "voluntario"
