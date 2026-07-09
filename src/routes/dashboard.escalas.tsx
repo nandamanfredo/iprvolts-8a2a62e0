@@ -444,230 +444,331 @@ function EscalasPage() {
       )}
 
       {/* Events with schedules */}
-      <section className="space-y-4">
-        <h2 className="font-display text-lg font-bold">Próximos eventos</h2>
-        {data.events.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
-            <Calendar className="mx-auto h-10 w-10 text-muted-foreground" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Nenhum evento cadastrado{canManage ? ". Crie o primeiro!" : "."}
-            </p>
-          </div>
-        )}
+      {(() => {
+        const nowTs = Date.now();
+        const cutoff = nowTs - 12 * 3600 * 1000; // still "hoje" until 12h after start
+        const sorted = [...data.events].sort(
+          (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+        );
+        const futureEvents = sorted.filter((e) => new Date(e.starts_at).getTime() >= cutoff);
+        const pastEvents = sorted.filter((e) => new Date(e.starts_at).getTime() < cutoff).reverse();
 
-        {data.events.map((ev) => {
+        const renderEvent = (ev: Event) => {
           const evSchedules = data.schedules.filter((s) => s.event_id === ev.id);
+          const evAssigns = data.assignments.filter((a) =>
+            evSchedules.some((s) => s.id === a.schedule_id),
+          );
+          const total = evAssigns.length;
+          const confirmed = evAssigns.filter((a) => a.status === "confirmado").length;
+          const isOpen = expanded.has(ev.id);
+          const evDate = new Date(ev.starts_at);
+          const dateLabel = evDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+          const timeLabel = evDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
           return (
-            <div key={ev.id} className="rounded-2xl border border-border bg-card shadow-sm">
-              <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start sm:justify-between">
-                <div>
+            <div key={ev.id} className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+              {/* Compact header — click to expand */}
+              <button
+                type="button"
+                onClick={() => toggleExpanded(ev.id)}
+                className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-muted/40"
+              >
+                <div className="flex h-14 w-14 flex-col items-center justify-center rounded-xl bg-brand/10 text-center shrink-0">
+                  <div className="text-[9px] font-semibold uppercase tracking-widest text-brand">
+                    {dateLabel.split(" ")[1]}
+                  </div>
+                  <div className="font-display text-lg font-bold leading-none text-brand">
+                    {dateLabel.split(" ")[0]}
+                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="capitalize">
+                    <div className="truncate font-display text-base font-bold sm:text-lg">
+                      {ev.title}
+                    </div>
+                    <Badge variant="outline" className="hidden shrink-0 capitalize sm:inline-flex">
                       {ev.event_type}
                     </Badge>
-                    <h3 className="font-display text-xl font-bold">{ev.title}</h3>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" /> {fmtDate(ev.starts_at)}
+                      <Clock className="h-3 w-3" /> {timeLabel}
                     </span>
                     {ev.location && (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" /> {ev.location}
+                        <MapPin className="h-3 w-3" /> {ev.location}
                       </span>
                     )}
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3 w-3" /> {evSchedules.length} escala{evSchedules.length === 1 ? "" : "s"}
+                    </span>
                   </div>
-                  {ev.description && (
-                    <p className="mt-2 text-sm text-muted-foreground">{ev.description}</p>
-                  )}
                 </div>
-                {canManage && (
-                  <div className="flex gap-2 flex-wrap">
-                    <Link to="/dashboard/aovivo/$eventId" params={{ eventId: ev.id }}>
-                      <Button size="sm" variant="outline" className="gap-1 border-red-500/40 text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
-                        <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> Ao Vivo
-                      </Button>
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setScheduleDialog({ open: true, eventId: ev.id })}
-                      className="gap-1"
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  {total > 0 && (
+                    <Badge
+                      variant="secondary"
+                      className={
+                        confirmed === total
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      }
                     >
-                      <Plus className="h-3.5 w-3.5" /> Escala
-                    </Button>
-                    {role === "admin" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          if (confirm("Remover este evento e todas as escalas?"))
-                            removeEvent.mutate(ev.id);
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      {confirmed}/{total} confirmados
+                    </Badge>
+                  )}
+                  <ChevronDown
+                    className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  />
+                </div>
+              </button>
+
+              {isOpen && (
+                <>
+                  <div className="flex flex-col gap-3 border-t border-border p-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      {ev.description && (
+                        <p className="text-sm text-muted-foreground">{ev.description}</p>
+                      )}
+                    </div>
+                    {canManage && (
+                      <div className="flex gap-2 flex-wrap">
+                        <Link to="/dashboard/aovivo/$eventId" params={{ eventId: ev.id }}>
+                          <Button size="sm" variant="outline" className="gap-1 border-red-500/40 text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
+                            <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> Ao Vivo
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setScheduleDialog({ open: true, eventId: ev.id })}
+                          className="gap-1"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Escala
+                        </Button>
+                        {role === "admin" && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              if (confirm("Remover este evento e todas as escalas?"))
+                                removeEvent.mutate(ev.id);
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
 
-              {evSchedules.length === 0 ? (
-                <div className="p-5 text-sm text-muted-foreground">
-                  Nenhuma escala cadastrada para este evento.
-                </div>
-              ) : (
-                <div className="divide-y divide-border">
-                  {evSchedules.map((sch) => {
-                    const min = ministriesById.get(sch.ministry_id);
-                    const assigns = data.assignments.filter((a) => a.schedule_id === sch.id);
-                    return (
-                      <div key={sch.id} className="p-5">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="flex h-10 w-10 items-center justify-center rounded-xl text-lg"
-                              style={{ background: (min?.color ?? "#1976d2") + "22" }}
-                            >
-                              {min?.emoji ?? "✨"}
-                            </div>
-                            <div>
-                              <div className="font-semibold">{min?.name ?? "Ministério"}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {assigns.length} voluntário{assigns.length === 1 ? "" : "s"}
-                              </div>
-                            </div>
-                          </div>
-                          {canManage && (
-                            <div className="flex gap-2 flex-wrap">
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => autoFill.mutate({ scheduleIds: [sch.id] })}
-                                disabled={autoFill.isPending}
-                                className="gap-1"
-                                title="Gerar escala automática"
-                              >
-                                <Wand2 className="h-3.5 w-3.5" /> Auto
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setManageDialog({ open: true, scheduleId: sch.id })}
-                                className="gap-1"
-                              >
-                                <UserPlus className="h-3.5 w-3.5" /> Convocar
-                              </Button>
-                              {assigns.length > 0 && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="gap-1 border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
-                                  onClick={() => {
-                                    const dateStr = fmtDate(ev.starts_at);
-                                    let sent = 0, missing = 0;
-                                    assigns.forEach((a, idx) => {
-                                      const p = profilesById.get(a.user_id);
-                                      if (!p) return;
-                                      const msg = buildWaMessage({
-                                        personName: p.full_name,
-                                        eventTitle: ev.title,
-                                        eventDate: dateStr,
-                                        ministryName: min?.name ?? "Ministério",
-                                        positionName: a.role_in_schedule,
-                                        location: ev.location,
-                                      });
-                                      const phone = normalizePhone(p.whatsapp || p.phone);
-                                      if (!phone) { missing++; return; }
-                                      setTimeout(() => {
-                                        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
-                                      }, idx * 350);
-                                      sent++;
-                                    });
-                                    if (sent > 0) toast.success(`Abrindo WhatsApp para ${sent} pessoa(s)…`);
-                                    if (missing > 0) toast.warning(`${missing} sem número cadastrado.`);
-                                  }}
-                                  title="Enviar WhatsApp para todos os convocados"
-                                >
-                                  <MessageCircle className="h-3.5 w-3.5" /> Avisar todos
-                                </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  if (confirm("Remover esta escala?"))
-                                    removeSchedule.mutate(sch.id);
-                                }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-
-                        {assigns.length > 0 && (
-                          <div className="mt-4 flex flex-wrap gap-2">
-                            {assigns.map((a) => {
-                              const p = profilesById.get(a.user_id);
-                              const hasPhone = !!normalizePhone(p?.whatsapp || p?.phone);
-                              return (
+                  {evSchedules.length === 0 ? (
+                    <div className="p-5 pt-0 text-sm text-muted-foreground">
+                      Nenhuma escala cadastrada para este evento.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border border-t border-border">
+                      {evSchedules.map((sch) => {
+                        const min = ministriesById.get(sch.ministry_id);
+                        const assigns = data.assignments.filter((a) => a.schedule_id === sch.id);
+                        return (
+                          <div key={sch.id} className="p-5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3">
                                 <div
-                                  key={a.id}
-                                  className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-2 text-sm"
+                                  className="flex h-10 w-10 items-center justify-center rounded-xl text-lg"
+                                  style={{ background: (min?.color ?? "#1976d2") + "22" }}
                                 >
-                                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
-                                    {(p?.full_name ?? "?").charAt(0).toUpperCase()}
+                                  {min?.emoji ?? "✨"}
+                                </div>
+                                <div>
+                                  <div className="font-semibold">{min?.name ?? "Ministério"}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {assigns.length} voluntário{assigns.length === 1 ? "" : "s"}
                                   </div>
-                                  <span>{p?.full_name ?? "—"}</span>
-                                  {a.role_in_schedule && (
-                                    <span className="text-xs text-muted-foreground">
-                                      · {a.role_in_schedule}
-                                    </span>
-                                  )}
-                                  <Badge
-                                    className={statusMeta[a.status].cls + " ml-1"}
+                                </div>
+                              </div>
+                              {canManage && (
+                                <div className="flex gap-2 flex-wrap">
+                                  <Button
+                                    size="sm"
                                     variant="secondary"
+                                    onClick={() => autoFill.mutate({ scheduleIds: [sch.id] })}
+                                    disabled={autoFill.isPending}
+                                    className="gap-1"
+                                    title="Gerar escala automática"
                                   >
-                                    {statusMeta[a.status].label}
-                                  </Badge>
-                                  {canManage && (
-                                    <button
-                                      type="button"
+                                    <Wand2 className="h-3.5 w-3.5" /> Auto
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setManageDialog({ open: true, scheduleId: sch.id })}
+                                    className="gap-1"
+                                  >
+                                    <UserPlus className="h-3.5 w-3.5" /> Convocar
+                                  </Button>
+                                  {assigns.length > 0 && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="gap-1 border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
                                       onClick={() => {
-                                        if (!p) return;
-                                        openWhatsApp(
-                                          p.whatsapp || p.phone,
-                                          buildWaMessage({
+                                        const dateStr = fmtDate(ev.starts_at);
+                                        let sent = 0, missing = 0;
+                                        assigns.forEach((a, idx) => {
+                                          const p = profilesById.get(a.user_id);
+                                          if (!p) return;
+                                          const msg = buildWaMessage({
                                             personName: p.full_name,
                                             eventTitle: ev.title,
-                                            eventDate: fmtDate(ev.starts_at),
+                                            eventDate: dateStr,
                                             ministryName: min?.name ?? "Ministério",
                                             positionName: a.role_in_schedule,
                                             location: ev.location,
-                                          }),
-                                        );
+                                          });
+                                          const phone = normalizePhone(p.whatsapp || p.phone);
+                                          if (!phone) { missing++; return; }
+                                          setTimeout(() => {
+                                            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+                                          }, idx * 350);
+                                          sent++;
+                                        });
+                                        if (sent > 0) toast.success(`Abrindo WhatsApp para ${sent} pessoa(s)…`);
+                                        if (missing > 0) toast.warning(`${missing} sem número cadastrado.`);
                                       }}
-                                      title={hasPhone ? "Enviar WhatsApp" : "Sem número cadastrado"}
-                                      className={`ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition ${hasPhone ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300" : "bg-muted text-muted-foreground opacity-50"}`}
+                                      title="Enviar WhatsApp para todos os convocados"
                                     >
-                                      <MessageCircle className="h-3.5 w-3.5" />
-                                    </button>
+                                      <MessageCircle className="h-3.5 w-3.5" /> Avisar todos
+                                    </Button>
                                   )}
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      if (confirm("Remover esta escala?"))
+                                        removeSchedule.mutate(sch.id);
+                                    }}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
                                 </div>
-                              );
-                            })}
+                              )}
+                            </div>
+
+                            {assigns.length > 0 && (
+                              <div className="mt-4 flex flex-wrap gap-2">
+                                {assigns.map((a) => {
+                                  const p = profilesById.get(a.user_id);
+                                  const hasPhone = !!normalizePhone(p?.whatsapp || p?.phone);
+                                  return (
+                                    <div
+                                      key={a.id}
+                                      className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-2 text-sm"
+                                    >
+                                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                                        {(p?.full_name ?? "?").charAt(0).toUpperCase()}
+                                      </div>
+                                      <span>{p?.full_name ?? "—"}</span>
+                                      {a.role_in_schedule && (
+                                        <span className="text-xs text-muted-foreground">
+                                          · {a.role_in_schedule}
+                                        </span>
+                                      )}
+                                      <Badge
+                                        className={statusMeta[a.status].cls + " ml-1"}
+                                        variant="secondary"
+                                      >
+                                        {statusMeta[a.status].label}
+                                      </Badge>
+                                      {canManage && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            if (!p) return;
+                                            openWhatsApp(
+                                              p.whatsapp || p.phone,
+                                              buildWaMessage({
+                                                personName: p.full_name,
+                                                eventTitle: ev.title,
+                                                eventDate: fmtDate(ev.starts_at),
+                                                ministryName: min?.name ?? "Ministério",
+                                                positionName: a.role_in_schedule,
+                                                location: ev.location,
+                                              }),
+                                            );
+                                          }}
+                                          title={hasPhone ? "Enviar WhatsApp" : "Sem número cadastrado"}
+                                          className={`ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition ${hasPhone ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300" : "bg-muted text-muted-foreground opacity-50"}`}
+                                        >
+                                          <MessageCircle className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
-        })}
-      </section>
+        };
+
+        if (data.events.length === 0) {
+          return (
+            <section>
+              <h2 className="font-display text-lg font-bold">Eventos</h2>
+              <div className="mt-4 rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
+                <Calendar className="mx-auto h-10 w-10 text-muted-foreground" />
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Nenhum evento cadastrado{canManage ? ". Crie o primeiro!" : "."}
+                </p>
+              </div>
+            </section>
+          );
+        }
+
+        return (
+          <section>
+            <h2 className="font-display text-lg font-bold">Eventos</h2>
+            <Tabs defaultValue="futuras" className="mt-4">
+              <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex">
+                <TabsTrigger value="futuras">
+                  Futuras ({futureEvents.length})
+                </TabsTrigger>
+                <TabsTrigger value="realizadas">
+                  Realizadas ({pastEvents.length})
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="futuras" className="mt-4 space-y-3">
+                {futureEvents.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
+                    Nenhum evento futuro. {canManage ? "Crie um novo acima." : ""}
+                  </div>
+                ) : (
+                  futureEvents.map(renderEvent)
+                )}
+              </TabsContent>
+              <TabsContent value="realizadas" className="mt-4 space-y-3">
+                {pastEvents.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
+                    Nenhum evento realizado ainda.
+                  </div>
+                ) : (
+                  pastEvents.map(renderEvent)
+                )}
+              </TabsContent>
+            </Tabs>
+          </section>
+        );
+      })()}
+
 
       {/* Dialogs */}
       {canManage && (
