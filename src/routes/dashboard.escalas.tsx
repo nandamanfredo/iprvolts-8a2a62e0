@@ -216,6 +216,12 @@ function EscalasPage() {
     open: false,
   });
   const [periodDialog, setPeriodDialog] = useState(false);
+  const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set());
+  const [expandedSchedules, setExpandedSchedules] = useState<Set<string>>(new Set());
+  const [volunteerSheet, setVolunteerSheet] = useState<{ open: boolean; assignmentId?: string }>({ open: false });
+
+  const toggleEvent = (id: string) => setExpandedEvents((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleSchedule = (id: string) => setExpandedSchedules((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   // Mutations
   const respond = useMutation({
