@@ -1403,3 +1403,111 @@ function PeriodDialog({
     </Dialog>
   );
 }
+
+// ---------------- Volunteer detail sheet ----------------
+function VolunteerSheet({
+  open,
+  onOpenChange,
+  assignmentId,
+  data,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  assignmentId: string | undefined;
+  data: {
+    events: Event[];
+    schedules: Schedule[];
+    assignments: Assignment[];
+    ministries: Ministry[];
+    profiles: Profile[];
+  };
+}) {
+  const a = data.assignments.find((x) => x.id === assignmentId);
+  const sch = a && data.schedules.find((s) => s.id === a.schedule_id);
+  const ev = sch && data.events.find((e) => e.id === sch.event_id);
+  const min = sch && data.ministries.find((m) => m.id === sch.ministry_id);
+  const p = a && data.profiles.find((x) => x.id === a.user_id);
+
+  const history = useMemo(() => {
+    if (!p) return [];
+    const mine = data.assignments.filter((x) => x.user_id === p.id);
+    return mine
+      .map((x) => {
+        const s = data.schedules.find((sc) => sc.id === x.schedule_id);
+        const e = s && data.events.find((ee) => ee.id === s.event_id);
+        const m = s && data.ministries.find((mm) => mm.id === s.ministry_id);
+        return e ? { id: x.id, title: e.title, date: e.starts_at, ministry: m?.name ?? "", status: x.status } : null;
+      })
+      .filter(Boolean)
+      .sort((x, y) => new Date(y!.date).getTime() - new Date(x!.date).getTime()) as { id: string; title: string; date: string; ministry: string; status: Assignment["status"] }[];
+  }, [p, data]);
+
+  const phone = normalizePhone(p?.whatsapp || p?.phone);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>{p?.full_name ?? "Voluntário"}</SheetTitle>
+          <SheetDescription>Detalhes da convocação e histórico</SheetDescription>
+        </SheetHeader>
+        {a && p && (
+          <div className="mt-6 space-y-5">
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Convocação atual</div>
+              <div className="mt-1 font-semibold">{ev?.title}</div>
+              <div className="text-xs text-muted-foreground">{ev && fmtDate(ev.starts_at)}</div>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="outline">{min?.name}</Badge>
+                {a.role_in_schedule && <Badge variant="secondary">{a.role_in_schedule}</Badge>}
+                <Badge className={statusMeta[a.status].cls} variant="secondary">
+                  <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${statusMeta[a.status].dot}`} />
+                  {statusMeta[a.status].label}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <span className="font-medium">{p.whatsapp || p.phone || "Sem telefone"}</span>
+                {phone && (
+                  <a
+                    href={`https://wa.me/${phone}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
+                  >
+                    <MessageCircle className="h-3 w-3" /> WhatsApp
+                  </a>
+                )}
+              </div>
+              {p.email && <div className="text-xs text-muted-foreground">{p.email}</div>}
+            </div>
+
+            <div>
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Histórico de escalas</div>
+              {history.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Sem histórico.</div>
+              ) : (
+                <div className="space-y-1">
+                  {history.slice(0, 12).map((h) => (
+                    <div key={h.id} className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs">
+                      <CircleDot className={`h-3 w-3 ${statusMeta[h.status].dot.replace("bg-", "text-")}`} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{h.title}</div>
+                        <div className="text-muted-foreground">{h.ministry} • {fmtDate(h.date)}</div>
+                      </div>
+                      <Badge className={statusMeta[h.status].cls} variant="secondary">{statusMeta[h.status].label}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
