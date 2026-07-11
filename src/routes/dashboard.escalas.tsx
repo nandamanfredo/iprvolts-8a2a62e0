@@ -147,12 +147,19 @@ const fmtDate = (iso: string) =>
     minute: "2-digit",
   });
 
-const statusMeta: Record<Assignment["status"], { label: string; cls: string }> = {
-  convocado: { label: "Convocado", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  confirmado: { label: "Confirmado", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  recusado: { label: "Recusou", cls: "bg-red-500/15 text-red-700 dark:text-red-300" },
-  substituido: { label: "Substituído", cls: "bg-muted text-muted-foreground" },
+const statusMeta: Record<Assignment["status"], { label: string; cls: string; dot: string; icon: string }> = {
+  convocado:   { label: "Convocado",   cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300",     dot: "bg-amber-500",   icon: "🟠" },
+  confirmado:  { label: "Confirmado",  cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", dot: "bg-emerald-500", icon: "🟢" },
+  recusado:    { label: "Recusou",     cls: "bg-red-500/15 text-red-700 dark:text-red-300",           dot: "bg-red-500",     icon: "🔴" },
+  substituido: { label: "Substituído", cls: "bg-muted text-muted-foreground",                          dot: "bg-muted-foreground/50", icon: "⚪" },
 };
+
+function shortName(full: string | null | undefined) {
+  if (!full) return "—";
+  const parts = full.trim().split(/\s+/);
+  if (parts.length <= 1) return parts[0] ?? "—";
+  return `${parts[0]} ${parts[parts.length - 1]}`;
+}
 
 function normalizePhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
