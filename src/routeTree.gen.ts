@@ -24,6 +24,7 @@ import { Route as DashboardComunicadosRouteImport } from './routes/dashboard.com
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
 import { Route as DashboardCifraSongIdRouteImport } from './routes/dashboard.cifra.$songId'
 import { Route as DashboardAovivoEventIdRouteImport } from './routes/dashboard.aovivo.$eventId'
+import { Route as ApiPublicCTokenRouteImport } from './routes/api/public/c.$token'
 
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
@@ -100,6 +101,11 @@ const DashboardAovivoEventIdRoute = DashboardAovivoEventIdRouteImport.update({
   path: '/aovivo/$eventId',
   getParentRoute: () => DashboardRoute,
 } as any)
+const ApiPublicCTokenRoute = ApiPublicCTokenRouteImport.update({
+  id: '/api/public/c/$token',
+  path: '/api/public/c/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/api/public/c/$token': typeof ApiPublicCTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/api/public/c/$token': typeof ApiPublicCTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/aovivo/$eventId': typeof DashboardAovivoEventIdRoute
   '/dashboard/cifra/$songId': typeof DashboardCifraSongIdRoute
+  '/api/public/c/$token': typeof ApiPublicCTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/api/public/c/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/api/public/c/$token'
   id:
     | '__root__'
     | '/'
@@ -203,12 +214,14 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/dashboard/aovivo/$eventId'
     | '/dashboard/cifra/$songId'
+    | '/api/public/c/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  ApiPublicCTokenRoute: typeof ApiPublicCTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAovivoEventIdRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/api/public/c/$token': {
+      id: '/api/public/c/$token'
+      path: '/api/public/c/$token'
+      fullPath: '/api/public/c/$token'
+      preLoaderRoute: typeof ApiPublicCTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -359,6 +379,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  ApiPublicCTokenRoute: ApiPublicCTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
