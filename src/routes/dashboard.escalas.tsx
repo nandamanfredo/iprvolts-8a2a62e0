@@ -696,7 +696,9 @@ function EscalasPage() {
                                                         ministryName: min?.name ?? "Ministério",
                                                         positionName: a.role_in_schedule,
                                                         location: ev.location,
+                                                        confirmToken: a.confirm_token,
                                                       }));
+
                                                     }}
                                                     title="Enviar WhatsApp"
                                                     className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
