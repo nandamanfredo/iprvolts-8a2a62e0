@@ -359,6 +359,7 @@ export type Database = {
       }
       schedule_assignments: {
         Row: {
+          confirm_token: string
           created_at: string
           id: string
           notes: string | null
@@ -371,6 +372,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confirm_token?: string
           created_at?: string
           id?: string
           notes?: string | null
@@ -383,6 +385,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          confirm_token?: string
           created_at?: string
           id?: string
           notes?: string | null
@@ -700,6 +703,24 @@ export type Database = {
       }
     }
     Views: {
+      profiles_basic: {
+        Row: {
+          avatar_url: string | null
+          full_name: string | null
+          id: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
       volunteer_service_stats: {
         Row: {
           full_name: string | null
