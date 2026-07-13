@@ -621,7 +621,9 @@ function EscalasPage() {
                                             ministryName: min?.name ?? "Ministério",
                                             positionName: a.role_in_schedule,
                                             location: ev.location,
+                                            confirmToken: a.confirm_token,
                                           });
+
                                           const phone = normalizePhone(p.whatsapp || p.phone);
                                           if (!phone) { missing++; return; }
                                           setTimeout(() => {
