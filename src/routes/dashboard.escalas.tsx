@@ -188,6 +188,7 @@ function buildWaMessage(opts: {
   ministryName: string;
   positionName?: string | null;
   location?: string | null;
+  confirmToken?: string | null;
 }) {
   const lines = [
     `Olá, ${opts.personName.split(" ")[0]}! 🙏`,
@@ -198,9 +199,13 @@ function buildWaMessage(opts: {
     `⛪ Ministério: ${opts.ministryName}${opts.positionName ? ` — ${opts.positionName}` : ""}`,
   ];
   if (opts.location) lines.push(`📍 ${opts.location}`);
-  lines.push(``, `Por favor, confirme sua presença no app. Deus abençoe! ✨`);
+  if (opts.confirmToken && typeof window !== "undefined") {
+    lines.push(``, `✅ Confirmar presença (sem login):`, `${window.location.origin}/api/public/c/${opts.confirmToken}`);
+  }
+  lines.push(``, `Deus abençoe! ✨`);
   return lines.join("\n");
 }
+
 
 function openWhatsApp(phone: string | null | undefined, message: string): boolean {
   const p = normalizePhone(phone);
