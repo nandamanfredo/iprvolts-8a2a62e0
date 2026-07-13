@@ -99,8 +99,10 @@ type Assignment = {
   position_id: string | null;
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
+  confirm_token: string | null;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null; phone: string | null; whatsapp: string | null };
+
 type MinistryMember = {
   id: string;
   ministry_id: string;
