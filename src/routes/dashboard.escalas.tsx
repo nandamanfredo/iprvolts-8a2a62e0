@@ -1071,6 +1071,30 @@ function ManageAssignmentsDialog({
       toast.info("Adicione ao menos uma pessoa antes de salvar.");
       return;
     }
+    // Detecta pessoas já escaladas em outros ministérios do mesmo evento (apenas avisa)
+    const eventId = schedule?.event_id;
+    if (eventId) {
+      const scheduleIdsInEvent = new Set(
+        data.schedules.filter((s) => s.event_id === eventId).map((s) => s.id),
+      );
+      const alreadyInEvent = new Map<string, string>(); // user_id -> ministry name
+      data.assignments.forEach((a) => {
+        if (a.schedule_id === scheduleId) return;
+        if (!scheduleIdsInEvent.has(a.schedule_id)) return;
+        const sch = data.schedules.find((s) => s.id === a.schedule_id);
+        const m = sch && data.ministries.find((mm) => mm.id === sch.ministry_id);
+        alreadyInEvent.set(a.user_id, m?.name ?? "outro ministério");
+      });
+      const dupes = ready
+        .map((s) => ({ userId: s.userId!, ministry: alreadyInEvent.get(s.userId!) }))
+        .filter((d) => d.ministry);
+      if (dupes.length > 0) {
+        const names = dupes
+          .map((d) => data.profiles.find((p) => p.id === d.userId)?.full_name ?? "Voluntário")
+          .join(", ");
+        toast.warning(`${names} já está escalad${dupes.length > 1 ? "os" : "o"} em outro ministério deste evento.`);
+      }
+    }
     setSaving(true);
     const rows = ready.map((s) => ({
       schedule_id: scheduleId!,
@@ -1086,6 +1110,7 @@ function ManageAssignmentsDialog({
     setSlots([]);
     onSaved();
   };
+
 
   const activeSlot = slots.find((s) => s.key === pickerFor);
   const priorityIds = priorityMemberIds(activeSlot?.positionId ?? null);
