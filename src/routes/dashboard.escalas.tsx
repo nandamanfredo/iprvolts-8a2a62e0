@@ -115,30 +115,41 @@ type Position = { id: string; ministry_id: string; name: string; sort_order: num
 type RequiredPosition = { id: string; schedule_id: string; position_id: string; quantity: number };
 
 async function fetchAll() {
-  const [e, s, a, m, p, mm, pos, rp, stats] = await Promise.all([
+  const [e, s, a, m, pb, pf, mm, pos, rp, stats] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color, whatsapp_template_name, whatsapp_template_lang").order("name"),
-    supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
+    supabase.from("profiles_basic" as never).select("id, full_name, avatar_url"),
+    supabase.from("profiles").select("id, email, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
     supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
     supabase.from("volunteer_service_stats" as never).select("user_id, served_count, last_served_at"),
   ]);
-  for (const r of [e, s, a, m, p, mm, pos, rp, stats]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, pb, pf, mm, pos, rp, stats]) if (r.error) throw r.error;
+  const fullMap = new Map(((pf.data ?? []) as Array<{ id: string; email: string | null; phone: string | null; whatsapp: string | null }>).map((r) => [r.id, r]));
+  const profiles: Profile[] = ((pb.data ?? []) as Array<{ id: string; full_name: string; avatar_url: string | null }>).map((b) => ({
+    id: b.id,
+    full_name: b.full_name,
+    avatar_url: b.avatar_url,
+    email: fullMap.get(b.id)?.email ?? null,
+    phone: fullMap.get(b.id)?.phone ?? null,
+    whatsapp: fullMap.get(b.id)?.whatsapp ?? null,
+  }));
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
-    profiles: (p.data ?? []) as Profile[],
+    profiles,
     ministryMembers: (mm.data ?? []) as MinistryMember[],
     positions: (pos.data ?? []) as Position[],
     requiredPositions: (rp.data ?? []) as RequiredPosition[],
     stats: (stats.data ?? []) as { user_id: string; served_count: number; last_served_at: string | null }[],
   };
 }
+
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
