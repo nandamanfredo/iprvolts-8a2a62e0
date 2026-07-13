@@ -99,8 +99,10 @@ type Assignment = {
   position_id: string | null;
   status: "convocado" | "confirmado" | "recusado" | "substituido";
   notes: string | null;
+  confirm_token: string | null;
 };
 type Profile = { id: string; full_name: string; email: string | null; avatar_url: string | null; phone: string | null; whatsapp: string | null };
+
 type MinistryMember = {
   id: string;
   ministry_id: string;
@@ -113,30 +115,41 @@ type Position = { id: string; ministry_id: string; name: string; sort_order: num
 type RequiredPosition = { id: string; schedule_id: string; position_id: string; quantity: number };
 
 async function fetchAll() {
-  const [e, s, a, m, p, mm, pos, rp, stats] = await Promise.all([
+  const [e, s, a, m, pb, pf, mm, pos, rp, stats] = await Promise.all([
     supabase.from("events").select("*").order("starts_at", { ascending: true }),
     supabase.from("schedules").select("*"),
     supabase.from("schedule_assignments").select("*"),
     supabase.from("ministries").select("id, slug, name, emoji, color, whatsapp_template_name, whatsapp_template_lang").order("name"),
-    supabase.from("profiles").select("id, full_name, email, avatar_url, phone, whatsapp"),
+    supabase.from("profiles_basic" as never).select("id, full_name, avatar_url"),
+    supabase.from("profiles").select("id, email, phone, whatsapp"),
     supabase.from("ministry_members").select("id, ministry_id, user_id, position_id, is_fixed"),
     supabase.from("ministry_positions").select("id, ministry_id, name, sort_order").order("sort_order"),
     supabase.from("schedule_required_positions" as never).select("id, schedule_id, position_id, quantity"),
     supabase.from("volunteer_service_stats" as never).select("user_id, served_count, last_served_at"),
   ]);
-  for (const r of [e, s, a, m, p, mm, pos, rp, stats]) if (r.error) throw r.error;
+  for (const r of [e, s, a, m, pb, pf, mm, pos, rp, stats]) if (r.error) throw r.error;
+  const fullMap = new Map(((pf.data ?? []) as Array<{ id: string; email: string | null; phone: string | null; whatsapp: string | null }>).map((r) => [r.id, r]));
+  const profiles: Profile[] = ((pb.data ?? []) as Array<{ id: string; full_name: string; avatar_url: string | null }>).map((b) => ({
+    id: b.id,
+    full_name: b.full_name,
+    avatar_url: b.avatar_url,
+    email: fullMap.get(b.id)?.email ?? null,
+    phone: fullMap.get(b.id)?.phone ?? null,
+    whatsapp: fullMap.get(b.id)?.whatsapp ?? null,
+  }));
   return {
     events: (e.data ?? []) as Event[],
     schedules: (s.data ?? []) as Schedule[],
     assignments: (a.data ?? []) as Assignment[],
     ministries: (m.data ?? []) as Ministry[],
-    profiles: (p.data ?? []) as Profile[],
+    profiles,
     ministryMembers: (mm.data ?? []) as MinistryMember[],
     positions: (pos.data ?? []) as Position[],
     requiredPositions: (rp.data ?? []) as RequiredPosition[],
     stats: (stats.data ?? []) as { user_id: string; served_count: number; last_served_at: string | null }[],
   };
 }
+
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -175,6 +188,7 @@ function buildWaMessage(opts: {
   ministryName: string;
   positionName?: string | null;
   location?: string | null;
+  confirmToken?: string | null;
 }) {
   const lines = [
     `Olá, ${opts.personName.split(" ")[0]}! 🙏`,
@@ -185,9 +199,13 @@ function buildWaMessage(opts: {
     `⛪ Ministério: ${opts.ministryName}${opts.positionName ? ` — ${opts.positionName}` : ""}`,
   ];
   if (opts.location) lines.push(`📍 ${opts.location}`);
-  lines.push(``, `Por favor, confirme sua presença no app. Deus abençoe! ✨`);
+  if (opts.confirmToken && typeof window !== "undefined") {
+    lines.push(``, `✅ Confirmar presença (sem login):`, `${window.location.origin}/api/public/c/${opts.confirmToken}`);
+  }
+  lines.push(``, `Deus abençoe! ✨`);
   return lines.join("\n");
 }
+
 
 function openWhatsApp(phone: string | null | undefined, message: string): boolean {
   const p = normalizePhone(phone);
@@ -603,7 +621,9 @@ function EscalasPage() {
                                             ministryName: min?.name ?? "Ministério",
                                             positionName: a.role_in_schedule,
                                             location: ev.location,
+                                            confirmToken: a.confirm_token,
                                           });
+
                                           const phone = normalizePhone(p.whatsapp || p.phone);
                                           if (!phone) { missing++; return; }
                                           setTimeout(() => {
@@ -676,7 +696,9 @@ function EscalasPage() {
                                                         ministryName: min?.name ?? "Ministério",
                                                         positionName: a.role_in_schedule,
                                                         location: ev.location,
+                                                        confirmToken: a.confirm_token,
                                                       }));
+
                                                     }}
                                                     title="Enviar WhatsApp"
                                                     className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
