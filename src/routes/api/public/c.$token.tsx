@@ -40,8 +40,9 @@ export const Route = createFileRoute("/api/public/c/$token")({
         const sched: any = (row as any).schedules ?? {};
         const ev = sched.events ?? {};
         const min = sched.ministries ?? {};
-        const dateStr = ev.event_date
-          ? new Date(ev.event_date).toLocaleString("pt-BR", {
+        const pos = (row as any).ministry_positions?.name as string | undefined;
+        const dateStr = ev.starts_at
+          ? new Date(ev.starts_at).toLocaleString("pt-BR", {
               weekday: "long",
               day: "2-digit",
               month: "long",
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/api/public/c/$token")({
             })
           : "";
 
-        const evtBlock = `<div class="evt"><b>${escapeHtml(ev.title ?? "Evento")}</b>${dateStr ? `📅 ${escapeHtml(dateStr)}<br>` : ""}${ev.location ? `📍 ${escapeHtml(ev.location)}<br>` : ""}⛪ ${escapeHtml(min.name ?? "-")}${row.position ? ` · ${escapeHtml(row.position)}` : ""}</div>`;
+        const evtBlock = `<div class="evt"><b>${escapeHtml(ev.title ?? "Evento")}</b>${dateStr ? `📅 ${escapeHtml(dateStr)}<br>` : ""}${ev.location ? `📍 ${escapeHtml(ev.location)}<br>` : ""}⛪ ${escapeHtml(min.name ?? "-")}${pos ? ` · ${escapeHtml(pos)}` : ""}</div>`;
 
         if (row.status === "confirmado") {
           return new Response(
