@@ -189,9 +189,24 @@ function buildWaMessage(opts: {
   positionName?: string | null;
   location?: string | null;
   confirmToken?: string | null;
+  template?: string | null;
 }) {
+  const firstName = opts.personName.split(" ")[0];
+  const link = opts.confirmToken && typeof window !== "undefined"
+    ? `${window.location.origin}/api/public/c/${opts.confirmToken}`
+    : "";
+  if (opts.template && opts.template.trim()) {
+    return opts.template
+      .replace(/\{nome\}/g, firstName)
+      .replace(/\{evento\}/g, opts.eventTitle)
+      .replace(/\{data\}/g, opts.eventDate)
+      .replace(/\{ministerio\}/g, opts.ministryName)
+      .replace(/\{cargo\}/g, opts.positionName ?? "")
+      .replace(/\{local\}/g, opts.location ?? "")
+      .replace(/\{link\}/g, link);
+  }
   const lines = [
-    `Olá, ${opts.personName.split(" ")[0]}! 🙏`,
+    `Olá, ${firstName}! 🙏`,
     ``,
     `Você foi convocado(a) para servir na 14ª IPR:`,
     `📅 *${opts.eventTitle}*`,
@@ -199,9 +214,7 @@ function buildWaMessage(opts: {
     `⛪ Ministério: ${opts.ministryName}${opts.positionName ? ` — ${opts.positionName}` : ""}`,
   ];
   if (opts.location) lines.push(`📍 ${opts.location}`);
-  if (opts.confirmToken && typeof window !== "undefined") {
-    lines.push(``, `✅ Confirmar presença (sem login):`, `${window.location.origin}/api/public/c/${opts.confirmToken}`);
-  }
+  if (link) lines.push(``, `✅ Confirmar presença (sem login):`, link);
   lines.push(``, `Deus abençoe! ✨`);
   return lines.join("\n");
 }
@@ -622,6 +635,7 @@ function EscalasPage() {
                                             positionName: a.role_in_schedule,
                                             location: ev.location,
                                             confirmToken: a.confirm_token,
+                                            template: (min as any)?.wa_message_template,
                                           });
 
                                           const phone = normalizePhone(p.whatsapp || p.phone);
@@ -697,6 +711,7 @@ function EscalasPage() {
                                                         positionName: a.role_in_schedule,
                                                         location: ev.location,
                                                         confirmToken: a.confirm_token,
+                                                        template: (min as any)?.wa_message_template,
                                                       }));
 
                                                     }}
