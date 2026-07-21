@@ -204,6 +204,7 @@ export type Database = {
           message_template: string | null
           name: string
           slug: string
+          wa_message_template: string | null
           whatsapp_template_lang: string
           whatsapp_template_name: string | null
         }
@@ -217,6 +218,7 @@ export type Database = {
           message_template?: string | null
           name: string
           slug: string
+          wa_message_template?: string | null
           whatsapp_template_lang?: string
           whatsapp_template_name?: string | null
         }
@@ -230,6 +232,7 @@ export type Database = {
           message_template?: string | null
           name?: string
           slug?: string
+          wa_message_template?: string | null
           whatsapp_template_lang?: string
           whatsapp_template_name?: string | null
         }
