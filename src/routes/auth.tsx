@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Loader2, Mail, Lock, User } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
@@ -31,9 +31,8 @@ const signinSchema = z.object({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ fullName: "", email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -49,25 +48,10 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      if (mode === "signup") {
-        const parsed = signupSchema.safeParse(form);
-        if (!parsed.success) { toast.error(parsed.error.issues[0].message); setLoading(false); return; }
-        const { error } = await supabase.auth.signUp({
-          email: parsed.data.email,
-          password: parsed.data.password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/dashboard`,
-            data: { full_name: parsed.data.fullName },
-          },
-        });
-        if (error) throw error;
-        toast.success("Conta criada! Bem-vindo(a) à 14ª IPR.");
-      } else {
-        const parsed = signinSchema.safeParse(form);
-        if (!parsed.success) { toast.error(parsed.error.issues[0].message); setLoading(false); return; }
-        const { error } = await supabase.auth.signInWithPassword(parsed.data);
-        if (error) throw error;
-      }
+      const parsed = signinSchema.safeParse(form);
+      if (!parsed.success) { toast.error(parsed.error.issues[0].message); setLoading(false); return; }
+      const { error } = await supabase.auth.signInWithPassword(parsed.data);
+      if (error) throw error;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao autenticar";
       toast.error(msg.includes("Invalid login") ? "E-mail ou senha incorretos" : msg);
@@ -103,9 +87,9 @@ function AuthPage() {
           >
             <div className="mb-6 text-center">
               <div className="mb-4 inline-block"><Logo size="lg" /></div>
-              <h1 className="font-display text-3xl font-bold">{mode === "signin" ? "Bem-vindo de volta" : "Criar sua conta"}</h1>
+              <h1 className="font-display text-3xl font-bold">Bem-vindo de volta</h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {mode === "signin" ? "Entre para acessar seus ministérios e escalas." : "Junte-se à 14ª IPR e comece a servir com clareza."}
+                Entre para acessar seus ministérios e escalas.
               </p>
             </div>
 
@@ -123,10 +107,6 @@ function AuthPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3">
-                {mode === "signup" && (
-                  <Field icon={User} type="text" placeholder="Nome completo" value={form.fullName}
-                    onChange={(v) => setForm({ ...form, fullName: v })} />
-                )}
                 <Field icon={Mail} type="email" placeholder="seu@email.com" value={form.email}
                   onChange={(v) => setForm({ ...form, email: v })} />
                 <Field icon={Lock} type="password" placeholder="Senha" value={form.password}
@@ -139,17 +119,13 @@ function AuthPage() {
                   style={{ background: "var(--gradient-brand)" }}
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {mode === "signin" ? "Entrar" : "Criar conta"}
+                  Entrar
                 </button>
               </form>
 
-              <div className="mt-5 text-center text-sm text-muted-foreground">
-                {mode === "signin" ? "Ainda não tem conta? " : "Já tem conta? "}
-                <button onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                  className="font-semibold text-brand hover:underline">
-                  {mode === "signin" ? "Cadastre-se" : "Entrar"}
-                </button>
-              </div>
+              <p className="mt-5 text-center text-xs text-muted-foreground">
+                Novos cadastros apenas pelo administrador.
+              </p>
             </div>
           </motion.div>
         </div>
