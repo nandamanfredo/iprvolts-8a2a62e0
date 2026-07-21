@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/public/c/$token")({
         const { data: row } = await supabaseAdmin
           .from("schedule_assignments")
           .select(
-            "id, status, position, schedules(ministries(name), events(title, event_date, location))",
+            "id, status, ministry_positions(name), schedules(ministries(name), events(title, event_date, location))",
           )
           .eq("confirm_token", params.token)
           .maybeSingle();
