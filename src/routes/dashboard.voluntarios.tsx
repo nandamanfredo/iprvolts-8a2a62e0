@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star, Trash2, Plus } from "lucide-react";
+import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/hooks/useAuth";
@@ -12,8 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { createVolunteer } from "@/lib/admin-volunteers.functions";
 import { formatBrPhone, normalizeBrPhone, toWaNumber } from "@/lib/phone";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 export const Route = createFileRoute("/dashboard/voluntarios")({
   component: VoluntariosPage,
@@ -232,9 +234,11 @@ function VoluntariosPage() {
                     })}
                     {mems.length > 3 && <Badge variant="outline">+{mems.length - 3}</Badge>}
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setSelected(p)}>
-                    {canManage ? "Gerenciar" : "Ver"}
-                  </Button>
+                  {isAdmin && (
+                    <Button variant="ghost" size="sm" onClick={() => setSelected(p)}>
+                      Gerenciar
+                    </Button>
+                  )}
                 </li>
               );
             })}
@@ -451,31 +455,72 @@ function VolunteerDialog({
   onChangeRole: (r: AppRole) => void;
 }) {
   const qc = useQueryClient();
+  // Dados
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [savingContact, setSavingContact] = useState(false);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [bio, setBio] = useState("");
+  const [avatarPath, setAvatarPath] = useState<string | null>(null);
+  const [savingData, setSavingData] = useState(false);
+  // Ministérios / Funções
+  //   ministries: Set of selected ministry ids
+  //   functions:  ministry_id -> Set of position_ids (or "__none__" for a general row)
+  //   fixed:      "ministry_id:position_id_or_none" -> boolean
+  const [selMin, setSelMin] = useState<Set<string>>(new Set());
+  const [selFn, setSelFn] = useState<Record<string, Set<string>>>({});
+  const [fixedMap, setFixedMap] = useState<Record<string, boolean>>({});
   const [savingMin, setSavingMin] = useState(false);
 
   useEffect(() => {
-    if (profile) {
-      setPhone(profile.phone ? formatBrPhone(profile.phone) : "");
-      setWhatsapp(profile.whatsapp ? formatBrPhone(profile.whatsapp) : "");
-      setDrafts(
-        memberRows.map((m) => ({
-          id: m.id,
-          ministry_id: m.ministry_id,
-          position_id: m.position_id,
-          is_fixed: m.is_fixed,
-        })),
-      );
+    if (!profile) return;
+    setName(profile.full_name ?? "");
+    setPhone(profile.phone ? formatBrPhone(profile.phone) : "");
+    setWhatsapp(profile.whatsapp ? formatBrPhone(profile.whatsapp) : "");
+    setBio(profile.bio ?? "");
+    setAvatarPath(profile.avatar_url ?? null);
+
+    const min = new Set<string>();
+    const fn: Record<string, Set<string>> = {};
+    const fx: Record<string, boolean> = {};
+    for (const m of memberRows) {
+      min.add(m.ministry_id);
+      const key = m.position_id ?? "__none__";
+      fn[m.ministry_id] = fn[m.ministry_id] ?? new Set<string>();
+      fn[m.ministry_id].add(key);
+      fx[`${m.ministry_id}:${key}`] = m.is_fixed;
     }
+    setSelMin(min);
+    setSelFn(fn);
+    setFixedMap(fx);
   }, [profile, memberRows]);
 
   if (!profile) return null;
   const wa = toWaNumber(profile.whatsapp || profile.phone || "");
 
-  const saveContact = async () => {
+  const toggleMinistry = (id: string) => {
+    setSelMin((s) => {
+      const n = new Set(s);
+      if (n.has(id)) {
+        n.delete(id);
+        setSelFn((f) => { const c = { ...f }; delete c[id]; return c; });
+      } else {
+        n.add(id);
+      }
+      return n;
+    });
+  };
+
+  const toggleFunction = (ministryId: string, posKey: string) => {
+    setSelFn((f) => {
+      const cur = new Set(f[ministryId] ?? []);
+      if (cur.has(posKey)) cur.delete(posKey);
+      else cur.add(posKey);
+      return { ...f, [ministryId]: cur };
+    });
+  };
+
+  const saveData = async () => {
+    if (!name.trim()) return toast.error("Informe o nome");
     let phoneNorm: string | null = null;
     let waNorm: string | null = null;
     if (phone.trim()) {
@@ -486,63 +531,46 @@ function VolunteerDialog({
       waNorm = normalizeBrPhone(whatsapp);
       if (!waNorm) return toast.error("WhatsApp inválido (DDD + celular com 9)");
     }
-    setSavingContact(true);
-    const { error } = await supabase.from("profiles").update({ phone: phoneNorm, whatsapp: waNorm }).eq("id", profile.id);
-    setSavingContact(false);
+    setSavingData(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: name.trim(), phone: phoneNorm, whatsapp: waNorm, bio: bio.trim() || null })
+      .eq("id", profile.id);
+    setSavingData(false);
     if (error) return toast.error(error.message);
-    toast.success("Contato atualizado");
+    toast.success("Dados atualizados");
     qc.invalidateQueries({ queryKey: ["volunteers-all"] });
   };
 
-  const addRow = () => {
-    const usedIds = new Set(drafts.map((d) => d.ministry_id));
-    const first = allMinistries.find((m) => !usedIds.has(m.id));
-    if (!first) return toast.info("Todos os ministérios já foram adicionados");
-    setDrafts((d) => [...d, { ministry_id: first.id, position_id: null, is_fixed: false }]);
-  };
-
-  const updateRow = (idx: number, patch: Partial<Draft>) => {
-    setDrafts((d) => d.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
-  };
-
-  const removeRow = (idx: number) => {
-    setDrafts((d) => d.filter((_, i) => i !== idx));
-  };
-
   const saveMinistries = async () => {
-    // Validate no duplicated ministries
-    const seen = new Set<string>();
-    for (const d of drafts) {
-      if (seen.has(d.ministry_id)) return toast.error("Ministério duplicado");
-      seen.add(d.ministry_id);
-    }
     setSavingMin(true);
     try {
-      const originalIds = new Set(memberRows.map((m) => m.id));
-      const keptIds = new Set(drafts.filter((d) => d.id).map((d) => d.id!));
-      const toDelete = [...originalIds].filter((id) => !keptIds.has(id));
-      if (toDelete.length) {
-        const { error } = await supabase.from("ministry_members").delete().in("id", toDelete);
-        if (error) throw error;
-      }
-      for (const d of drafts) {
-        if (d.id) {
-          const { error } = await supabase
-            .from("ministry_members")
-            .update({ ministry_id: d.ministry_id, position_id: d.position_id, is_fixed: d.is_fixed })
-            .eq("id", d.id);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from("ministry_members").insert({
-            user_id: profile.id,
-            ministry_id: d.ministry_id,
-            position_id: d.position_id,
-            is_fixed: d.is_fixed,
+      // Desired rows: for each selected ministry, if no function marked, insert a general row.
+      type Row = { ministry_id: string; position_id: string | null; is_fixed: boolean };
+      const desired: Row[] = [];
+      for (const mid of selMin) {
+        const fns = selFn[mid];
+        const keys = fns && fns.size > 0 ? [...fns] : ["__none__"];
+        for (const k of keys) {
+          const position_id = k === "__none__" ? null : k;
+          desired.push({
+            ministry_id: mid,
+            position_id,
+            is_fixed: !!fixedMap[`${mid}:${k}`],
           });
-          if (error) throw error;
         }
       }
-      toast.success("Ministérios atualizados");
+
+      // Delete all existing rows for the user, then insert the desired set.
+      const del = await supabase.from("ministry_members").delete().eq("user_id", profile.id);
+      if (del.error) throw del.error;
+      if (desired.length > 0) {
+        const ins = await supabase
+          .from("ministry_members")
+          .insert(desired.map((r) => ({ user_id: profile.id, ...r })));
+        if (ins.error) throw ins.error;
+      }
+      toast.success("Ministérios e funções atualizados");
       qc.invalidateQueries({ queryKey: ["volunteers-all"] });
     } catch (e) {
       toast.error((e as Error).message);
@@ -553,137 +581,160 @@ function VolunteerDialog({
 
   return (
     <Dialog open={!!profile} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full font-display text-lg font-bold text-brand-foreground" style={{ background: "var(--gradient-brand)" }}>
-              {(profile.full_name || "?").charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div className="font-display text-xl">{profile.full_name}</div>
-              <Badge className={`${roleBadgeClass[currentRole]} mt-1`}>{roleLabel[currentRole]}</Badge>
-            </div>
+            <div className="font-display text-xl">{profile.full_name}</div>
+            <Badge className={roleBadgeClass[currentRole]}>{roleLabel[currentRole]}</Badge>
           </DialogTitle>
+          <DialogDescription>Gestão completa do voluntário.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {profile.bio && <p className="text-sm text-muted-foreground">{profile.bio}</p>}
+        {/* Foto */}
+        <Section title="Foto">
+          <AvatarPicker
+            userId={profile.id}
+            fullName={profile.full_name}
+            avatarPath={avatarPath}
+            canEdit={isAdmin}
+            onChanged={(p) => { setAvatarPath(p); qc.invalidateQueries({ queryKey: ["volunteers-all"] }); }}
+            size={88}
+          />
+        </Section>
 
-          <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
-            <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> {profile.email || "—"}</div>
-          </div>
-
-          {isAdmin ? (
-            <div className="space-y-3 rounded-xl border border-border p-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contato</div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label className="text-xs">Telefone</Label>
-                  <Input value={phone} onChange={(e) => setPhone(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))} placeholder="(42) 99999-8888" inputMode="tel"/>
-                </div>
-                <div>
-                  <Label className="text-xs">WhatsApp</Label>
-                  <Input value={whatsapp} onChange={(e) => setWhatsapp(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))} placeholder="(42) 99999-8888" inputMode="tel"/>
-                </div>
+        {/* Dados */}
+        <Section title="Dados">
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs">Nome completo</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!isAdmin} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-xs">Telefone</Label>
+                <Input
+                  value={phone}
+                  onChange={(e) => setPhone(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))}
+                  placeholder="(42) 99999-8888"
+                  inputMode="tel"
+                  disabled={!isAdmin}
+                />
               </div>
-              <Button size="sm" onClick={saveContact} disabled={savingContact} className="w-full">
-                {savingContact ? "Salvando..." : "Salvar contato"}
+              <div>
+                <Label className="text-xs">WhatsApp</Label>
+                <Input
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(formatBrPhone(e.target.value.replace(/\D/g, "").slice(0, 11)))}
+                  placeholder="(42) 99999-8888"
+                  inputMode="tel"
+                  disabled={!isAdmin}
+                />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs">E-mail</Label>
+              <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+                <Mail className="h-4 w-4 text-muted-foreground" />{profile.email || "—"}
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs">Sobre</Label>
+              <Textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} disabled={!isAdmin} maxLength={500} />
+            </div>
+            {isAdmin && (
+              <Button size="sm" onClick={saveData} disabled={savingData} className="w-full">
+                {savingData ? "Salvando..." : "Salvar dados"}
               </Button>
-            </div>
-          ) : (
-            <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
-              <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone ? formatBrPhone(profile.phone) : profile.whatsapp ? formatBrPhone(profile.whatsapp) : "—"}</div>
-            </div>
-          )}
-
-          <div className="rounded-xl border border-border p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ministérios e funções</div>
-              {isAdmin && (
-                <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={addRow}>
-                  <Plus className="h-3 w-3" /> Adicionar
-                </Button>
-              )}
-            </div>
-            {drafts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Ainda não está em nenhum ministério.</p>
-            ) : (
-              <div className="space-y-2">
-                {drafts.map((d, idx) => {
-                  const minPositions = allPositions.filter((p) => p.ministry_id === d.ministry_id);
-                  const min = allMinistries.find((m) => m.id === d.ministry_id);
-                  if (!isAdmin) {
-                    const pos = d.position_id ? allPositions.find((p) => p.id === d.position_id) : null;
-                    return (
-                      <Badge key={idx} variant="outline" className="font-normal">
-                        <span className="mr-1">{min?.emoji}</span> {min?.name}{pos ? ` · ${pos.name}` : ""}
-                        {d.is_fixed && <Star className="ml-1 h-3 w-3 text-amber-500" />}
-                      </Badge>
-                    );
-                  }
-                  return (
-                    <div key={idx} className="rounded-md border border-border bg-background p-2 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Select value={d.ministry_id} onValueChange={(v) => updateRow(idx, { ministry_id: v, position_id: null })}>
-                          <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {allMinistries.map((m) => (
-                              <SelectItem key={m.id} value={m.id}>{m.emoji} {m.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button size="icon" variant="ghost" onClick={() => removeRow(idx)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                      <div className="grid grid-cols-[1fr_auto] gap-2">
-                        <Select
-                          value={d.position_id ?? "__none__"}
-                          onValueChange={(v) => updateRow(idx, { position_id: v === "__none__" ? null : v })}
-                        >
-                          <SelectTrigger><SelectValue placeholder={minPositions.length ? "Função" : "Sem cargos"} /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="__none__">Sem função específica</SelectItem>
-                            {minPositions.map((p) => (
-                              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <label className="flex items-center gap-1.5 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={d.is_fixed}
-                            onChange={(e) => updateRow(idx, { is_fixed: e.target.checked })}
-                          />
-                          <Star className="h-3 w-3 text-amber-500" /> Fixa
-                        </label>
-                      </div>
-                    </div>
-                  );
-                })}
-                {isAdmin && (
-                  <Button size="sm" onClick={saveMinistries} disabled={savingMin} className="w-full">
-                    {savingMin ? "Salvando..." : "Salvar ministérios"}
-                  </Button>
-                )}
-              </div>
             )}
           </div>
+        </Section>
 
-          {isAdmin && (
-            <div>
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Alterar papel</Label>
-              <Select value={currentRole} onValueChange={(v) => onChangeRole(v as AppRole)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="voluntario">Voluntário</SelectItem>
-                  <SelectItem value="lider">Líder</SelectItem>
-                  <SelectItem value="admin">Administrador</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
+        {/* Ministérios & Funções */}
+        <Section title="Ministérios e funções">
+          <div className="space-y-2">
+            {allMinistries.length === 0 && (
+              <p className="text-xs text-muted-foreground">Nenhum ministério cadastrado.</p>
+            )}
+            {allMinistries.map((m) => {
+              const checked = selMin.has(m.id);
+              const minPositions = allPositions.filter((p) => p.ministry_id === m.id);
+              const fns = selFn[m.id] ?? new Set<string>();
+              return (
+                <div key={m.id} className="rounded-lg border border-border bg-background p-3">
+                  <label className={`flex items-center gap-2 text-sm font-medium ${isAdmin ? "cursor-pointer" : "cursor-default"}`}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!isAdmin}
+                      onChange={() => toggleMinistry(m.id)}
+                    />
+                    <span>{m.emoji} {m.name}</span>
+                  </label>
+                  {checked && (
+                    <div className="mt-2 space-y-1.5 pl-6">
+                      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Funções</div>
+                      {minPositions.length === 0 && (
+                        <p className="text-xs text-muted-foreground">Sem cargos cadastrados neste ministério.</p>
+                      )}
+                      <label className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={fns.has("__none__")}
+                          disabled={!isAdmin}
+                          onChange={() => toggleFunction(m.id, "__none__")}
+                        />
+                        <span className="italic text-muted-foreground">Sem função específica</span>
+                        {fns.has("__none__") && (
+                          <FixedToggle
+                            checked={!!fixedMap[`${m.id}:__none__`]}
+                            disabled={!isAdmin}
+                            onChange={(v) => setFixedMap((f) => ({ ...f, [`${m.id}:__none__`]: v }))}
+                          />
+                        )}
+                      </label>
+                      {minPositions.map((p) => (
+                        <label key={p.id} className="flex items-center gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={fns.has(p.id)}
+                            disabled={!isAdmin}
+                            onChange={() => toggleFunction(m.id, p.id)}
+                          />
+                          <span>{p.name}</span>
+                          {fns.has(p.id) && (
+                            <FixedToggle
+                              checked={!!fixedMap[`${m.id}:${p.id}`]}
+                              disabled={!isAdmin}
+                              onChange={(v) => setFixedMap((f) => ({ ...f, [`${m.id}:${p.id}`]: v }))}
+                            />
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {isAdmin && (
+              <Button size="sm" onClick={saveMinistries} disabled={savingMin} className="w-full">
+                {savingMin ? "Salvando..." : "Salvar ministérios e funções"}
+              </Button>
+            )}
+          </div>
+        </Section>
+
+        {isAdmin && (
+          <Section title="Papel">
+            <Select value={currentRole} onValueChange={(v) => onChangeRole(v as AppRole)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="voluntario">Voluntário</SelectItem>
+                <SelectItem value="lider">Líder</SelectItem>
+                <SelectItem value="admin">Administrador</SelectItem>
+              </SelectContent>
+            </Select>
+          </Section>
+        )}
 
         <DialogFooter>
           {wa && (
@@ -695,5 +746,23 @@ function VolunteerDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border p-4">
+      <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function FixedToggle({ checked, disabled, onChange }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <Star className="h-3 w-3 text-amber-500" /> Fixa
+    </label>
   );
 }
