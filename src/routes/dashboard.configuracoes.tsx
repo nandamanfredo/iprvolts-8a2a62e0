@@ -26,7 +26,7 @@ function ConfigPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, full_name, email, phone, whatsapp, bio")
+        .select("id, full_name, email, phone, whatsapp, bio, avatar_url")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
