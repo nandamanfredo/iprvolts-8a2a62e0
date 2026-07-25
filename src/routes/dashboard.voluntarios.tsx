@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star, Trash2, Plus } from "lucide-react";
+import { Search, Shield, Crown, User as UserIcon, Phone, Mail, Heart, UserPlus, Star, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/hooks/useAuth";
@@ -12,8 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { createVolunteer } from "@/lib/admin-volunteers.functions";
 import { formatBrPhone, normalizeBrPhone, toWaNumber } from "@/lib/phone";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 export const Route = createFileRoute("/dashboard/voluntarios")({
   component: VoluntariosPage,
