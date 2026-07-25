@@ -83,10 +83,15 @@ function ConfigPage() {
       </header>
 
       <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
-        <div className="flex items-center gap-3 pb-2">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full font-display text-xl font-bold text-brand-foreground" style={{ background: "var(--gradient-brand)" }}>
-            {(name || user?.email || "?").charAt(0).toUpperCase()}
-          </div>
+        <div className="flex items-center gap-4 pb-2">
+          <AvatarPicker
+            userId={user!.id}
+            fullName={name || user?.email || ""}
+            avatarPath={profile?.avatar_url ?? null}
+            canEdit
+            onChanged={() => qc.invalidateQueries({ queryKey: ["my-profile"] })}
+            size={72}
+          />
           <div className="min-w-0">
             <div className="truncate font-semibold">{name || "—"}</div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground"><Mail className="h-3 w-3"/>{user?.email}</div>
