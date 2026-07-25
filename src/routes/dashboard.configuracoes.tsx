@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatBrPhone, normalizeBrPhone, onlyDigits } from "@/lib/phone";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 export const Route = createFileRoute("/dashboard/configuracoes")({
   component: ConfigPage,
