@@ -234,9 +234,11 @@ function VoluntariosPage() {
                     })}
                     {mems.length > 3 && <Badge variant="outline">+{mems.length - 3}</Badge>}
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setSelected(p)}>
-                    {canManage ? "Gerenciar" : "Ver"}
-                  </Button>
+                  {isAdmin && (
+                    <Button variant="ghost" size="sm" onClick={() => setSelected(p)}>
+                      Gerenciar
+                    </Button>
+                  )}
                 </li>
               );
             })}
