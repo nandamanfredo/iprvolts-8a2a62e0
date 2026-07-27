@@ -586,45 +586,72 @@ export type Database = {
       }
       songs: {
         Row: {
+          amazon_music_url: string | null
+          apple_music_url: string | null
           artist: string | null
           bpm: number | null
           chords: string | null
+          cover_url: string | null
           created_at: string
           created_by: string | null
+          deezer_url: string | null
+          duration_seconds: number | null
           id: string
           lyrics: string | null
+          lyrics_url: string | null
+          notes: string | null
           original_key: string | null
+          spotify_url: string | null
           tags: string[] | null
           title: string
           updated_at: string
+          youtube_music_url: string | null
           youtube_url: string | null
         }
         Insert: {
+          amazon_music_url?: string | null
+          apple_music_url?: string | null
           artist?: string | null
           bpm?: number | null
           chords?: string | null
+          cover_url?: string | null
           created_at?: string
           created_by?: string | null
+          deezer_url?: string | null
+          duration_seconds?: number | null
           id?: string
           lyrics?: string | null
+          lyrics_url?: string | null
+          notes?: string | null
           original_key?: string | null
+          spotify_url?: string | null
           tags?: string[] | null
           title: string
           updated_at?: string
+          youtube_music_url?: string | null
           youtube_url?: string | null
         }
         Update: {
+          amazon_music_url?: string | null
+          apple_music_url?: string | null
           artist?: string | null
           bpm?: number | null
           chords?: string | null
+          cover_url?: string | null
           created_at?: string
           created_by?: string | null
+          deezer_url?: string | null
+          duration_seconds?: number | null
           id?: string
           lyrics?: string | null
+          lyrics_url?: string | null
+          notes?: string | null
           original_key?: string | null
+          spotify_url?: string | null
           tags?: string[] | null
           title?: string
           updated_at?: string
+          youtube_music_url?: string | null
           youtube_url?: string | null
         }
         Relationships: []
