@@ -201,3 +201,121 @@ function SongForm({ initial, onSaved }: { initial: Song | null; onSaved: () => v
     </div>
   );
 }
+
+function SpotifyImportDialog({ existing, onDone }: { existing: Song[]; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [tracks, setTracks] = useState<{ id: string; title: string; artist: string }[]>([]);
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [importing, setImporting] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number; current: string } | null>(null);
+  const fetchPlaylist = useServerFn(importSpotifyPlaylist);
+  const aiImport = useServerFn(importSongFromAI);
+
+  const existingTitles = new Set(existing.map((s) => s.title.trim().toLowerCase()));
+
+  const load = async () => {
+    if (!url.trim()) { toast.error("Cole o link da playlist"); return; }
+    setLoading(true);
+    try {
+      const r = await fetchPlaylist({ data: { url } });
+      setTracks(r.tracks);
+      const sel: Record<string, boolean> = {};
+      r.tracks.forEach((t) => { sel[t.id] = !existingTitles.has(t.title.trim().toLowerCase()); });
+      setSelected(sel);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setLoading(false); }
+  };
+
+  const runImport = async () => {
+    const chosen = tracks.filter((t) => selected[t.id]);
+    if (chosen.length === 0) { toast.error("Selecione ao menos uma música"); return; }
+    setImporting(true);
+    let ok = 0, skipped = 0, failed = 0;
+    for (let i = 0; i < chosen.length; i++) {
+      const t = chosen[i];
+      setProgress({ done: i, total: chosen.length, current: t.title });
+      if (existingTitles.has(t.title.trim().toLowerCase())) { skipped++; continue; }
+      try {
+        const r = await aiImport({ data: { title: t.title, artist: t.artist } });
+        const { error } = await supabase.from("songs").insert({
+          title: r.title || t.title,
+          artist: r.artist || t.artist || null,
+          original_key: r.original_key || null,
+          bpm: r.bpm || null,
+          lyrics: r.lyrics || null,
+          chords: r.chords || null,
+        });
+        if (error) failed++; else ok++;
+      } catch { failed++; }
+    }
+    setProgress(null);
+    setImporting(false);
+    toast.success(`Importadas: ${ok} · Puladas: ${skipped}${failed ? ` · Falhas: ${failed}` : ""}`);
+    setOpen(false);
+    setTracks([]);
+    setUrl("");
+    onDone();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!importing) setOpen(v); }}>
+      <DialogTrigger asChild>
+        <Button variant="outline"><ListMusic className="h-4 w-4" /> Importar do Spotify</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader><DialogTitle>Importar playlist do Spotify</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Link da playlist pública do Spotify"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              disabled={loading || importing}
+            />
+            <Button onClick={load} disabled={loading || importing}>{loading ? "Carregando..." : "Buscar"}</Button>
+          </div>
+          {tracks.length > 0 && (
+            <>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{tracks.length} faixas · {Object.values(selected).filter(Boolean).length} selecionadas</span>
+                <div className="flex gap-2">
+                  <button className="underline" onClick={() => setSelected(Object.fromEntries(tracks.map((t) => [t.id, true])))}>Todas</button>
+                  <button className="underline" onClick={() => setSelected({})}>Nenhuma</button>
+                </div>
+              </div>
+              <div className="max-h-[45vh] overflow-auto rounded border border-border divide-y divide-border">
+                {tracks.map((t) => {
+                  const dup = existingTitles.has(t.title.trim().toLowerCase());
+                  return (
+                    <label key={t.id} className="flex items-center gap-3 p-2 text-sm hover:bg-muted/40 cursor-pointer">
+                      <Checkbox
+                        checked={!!selected[t.id]}
+                        onCheckedChange={(v) => setSelected((s) => ({ ...s, [t.id]: !!v }))}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{t.title}</div>
+                        <div className="truncate text-xs text-muted-foreground">{t.artist}</div>
+                      </div>
+                      {dup && <Badge variant="outline" className="shrink-0">já existe</Badge>}
+                    </label>
+                  );
+                })}
+              </div>
+              {progress && (
+                <div className="text-xs text-muted-foreground">
+                  Importando {progress.done + 1}/{progress.total}: <span className="font-medium">{progress.current}</span>
+                </div>
+              )}
+              <Button onClick={runImport} disabled={importing} className="w-full">
+                <Sparkles className="h-4 w-4" /> {importing ? "Importando com IA..." : "Importar selecionadas com IA"}
+              </Button>
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
