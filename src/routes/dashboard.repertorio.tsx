@@ -65,15 +65,18 @@ function RepertorioPage() {
           <h1 className="font-display text-3xl font-bold">Repertório</h1>
           <p className="text-sm text-muted-foreground">Biblioteca de músicas, letras e cifras</p>
         </div>
-        <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
-          <DialogTrigger asChild>
-            <Button onClick={() => setEditing(null)}><Plus className="h-4 w-4" /> Nova música</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader><DialogTitle>{editing ? "Editar música" : "Adicionar música"}</DialogTitle></DialogHeader>
-            <SongForm initial={editing} onSaved={() => { setOpen(false); setEditing(null); load(); }} />
-          </DialogContent>
-        </Dialog>
+        <div className="flex gap-2">
+          <SpotifyImportDialog existing={songs} onDone={load} />
+          <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
+            <DialogTrigger asChild>
+              <Button onClick={() => setEditing(null)}><Plus className="h-4 w-4" /> Nova música</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader><DialogTitle>{editing ? "Editar música" : "Adicionar música"}</DialogTitle></DialogHeader>
+              <SongForm initial={editing} onSaved={() => { setOpen(false); setEditing(null); load(); }} />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="mb-4 relative">
