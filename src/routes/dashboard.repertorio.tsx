@@ -7,11 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil } from "lucide-react";
+import { Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil, ListMusic } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { importSongFromAI } from "@/lib/songs.functions";
+import { importSpotifyPlaylist } from "@/lib/spotify.functions";
 
 export const Route = createFileRoute("/dashboard/repertorio")({
   component: RepertorioPage,
