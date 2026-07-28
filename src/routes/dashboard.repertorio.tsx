@@ -330,9 +330,6 @@ function FormStep({
   return (
     <div className="flex flex-col max-h-[85vh]">
       <DialogHeader className="px-6 pt-5 pb-3 border-b border-border flex-row items-center gap-2 space-y-0">
-        {onBack && (
-          <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button>
-        )}
         <DialogTitle className="flex-1">{isEdit ? "Editar música" : "Adicione uma nova música ou versão"}</DialogTitle>
       </DialogHeader>
 
