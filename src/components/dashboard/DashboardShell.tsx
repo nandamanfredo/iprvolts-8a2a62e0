@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone, Music, MessageSquare, Church } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, BarChart3, Settings, LogOut, Heart, Menu, X, Megaphone, Music, MessageSquare } from "lucide-react";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,6 @@ const navByRole = {
     { to: "/dashboard/voluntarios", label: "Voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
     { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
-    { to: "/dashboard/cultos", label: "Cultos", icon: Church },
     { to: "/dashboard/mensagens", label: "Mensagens", icon: MessageSquare },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
@@ -24,7 +23,6 @@ const navByRole = {
     { to: "/dashboard/voluntarios", label: "Meus voluntários", icon: Users },
     { to: "/dashboard/escalas", label: "Escalas", icon: Calendar },
     { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
-    { to: "/dashboard/cultos", label: "Cultos", icon: Church },
     { to: "/dashboard/mensagens", label: "Mensagens", icon: MessageSquare },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
     { to: "/dashboard/relatorios", label: "Relatórios", icon: BarChart3 },
@@ -34,7 +32,6 @@ const navByRole = {
     { to: "/dashboard", label: "Meu painel", icon: LayoutDashboard },
     { to: "/dashboard/escalas", label: "Minhas escalas", icon: Calendar },
     { to: "/dashboard/repertorio", label: "Repertório", icon: Music },
-    { to: "/dashboard/cultos", label: "Cultos", icon: Church },
     { to: "/dashboard/mensagens", label: "Mensagens", icon: MessageSquare },
     { to: "/dashboard/ministerios", label: "Ministérios", icon: Heart },
     { to: "/dashboard/comunicados", label: "Comunicados", icon: Megaphone },
@@ -74,7 +71,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-
       <div className="flex">
         {/* Sidebar */}
         <aside className={`fixed inset-y-0 left-0 z-50 w-72 flex-col border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:flex lg:h-screen lg:translate-x-0 ${open ? "flex translate-x-0" : "hidden -translate-x-full lg:flex"}`}>
@@ -88,7 +84,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <nav className="flex-1 space-y-1 px-3">
             {items.map((item) => {
-              const active = path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
+              const repertoireActive = item.to === "/dashboard/repertorio" && path.startsWith("/dashboard/cultos");
+              const active = repertoireActive || path === item.to || (item.to !== "/dashboard" && path.startsWith(item.to));
               return (
                 <Link key={item.to} to={item.to} onClick={() => setOpen(false)}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active
