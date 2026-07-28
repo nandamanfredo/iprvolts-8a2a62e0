@@ -19,6 +19,7 @@ import { Route as DashboardRelatoriosRouteImport } from './routes/dashboard.rela
 import { Route as DashboardMinisteriosRouteImport } from './routes/dashboard.ministerios'
 import { Route as DashboardMensagensRouteImport } from './routes/dashboard.mensagens'
 import { Route as DashboardEscalasRouteImport } from './routes/dashboard.escalas'
+import { Route as DashboardCultosRouteImport } from './routes/dashboard.cultos'
 import { Route as DashboardConfiguracoesRouteImport } from './routes/dashboard.configuracoes'
 import { Route as DashboardComunicadosRouteImport } from './routes/dashboard.comunicados'
 import { Route as DashboardSectionRouteImport } from './routes/dashboard.$section'
@@ -76,6 +77,11 @@ const DashboardEscalasRoute = DashboardEscalasRouteImport.update({
   path: '/escalas',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCultosRoute = DashboardCultosRouteImport.update({
+  id: '/cultos',
+  path: '/cultos',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardConfiguracoesRoute = DashboardConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
   '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
+  '/dashboard/cultos': typeof DashboardCultosRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
   '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
+  '/dashboard/cultos': typeof DashboardCultosRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/dashboard/$section': typeof DashboardSectionRoute
   '/dashboard/comunicados': typeof DashboardComunicadosRoute
   '/dashboard/configuracoes': typeof DashboardConfiguracoesRoute
+  '/dashboard/cultos': typeof DashboardCultosRoute
   '/dashboard/escalas': typeof DashboardEscalasRoute
   '/dashboard/mensagens': typeof DashboardMensagensRoute
   '/dashboard/ministerios': typeof DashboardMinisteriosRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/dashboard/$section'
     | '/dashboard/comunicados'
     | '/dashboard/configuracoes'
+    | '/dashboard/cultos'
     | '/dashboard/escalas'
     | '/dashboard/mensagens'
     | '/dashboard/ministerios'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/dashboard/$section'
     | '/dashboard/comunicados'
     | '/dashboard/configuracoes'
+    | '/dashboard/cultos'
     | '/dashboard/escalas'
     | '/dashboard/mensagens'
     | '/dashboard/ministerios'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/dashboard/$section'
     | '/dashboard/comunicados'
     | '/dashboard/configuracoes'
+    | '/dashboard/cultos'
     | '/dashboard/escalas'
     | '/dashboard/mensagens'
     | '/dashboard/ministerios'
@@ -296,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardEscalasRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/cultos': {
+      id: '/dashboard/cultos'
+      path: '/cultos'
+      fullPath: '/dashboard/cultos'
+      preLoaderRoute: typeof DashboardCultosRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/configuracoes': {
       id: '/dashboard/configuracoes'
       path: '/configuracoes'
@@ -345,6 +364,7 @@ interface DashboardRouteChildren {
   DashboardSectionRoute: typeof DashboardSectionRoute
   DashboardComunicadosRoute: typeof DashboardComunicadosRoute
   DashboardConfiguracoesRoute: typeof DashboardConfiguracoesRoute
+  DashboardCultosRoute: typeof DashboardCultosRoute
   DashboardEscalasRoute: typeof DashboardEscalasRoute
   DashboardMensagensRoute: typeof DashboardMensagensRoute
   DashboardMinisteriosRoute: typeof DashboardMinisteriosRoute
@@ -360,6 +380,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSectionRoute: DashboardSectionRoute,
   DashboardComunicadosRoute: DashboardComunicadosRoute,
   DashboardConfiguracoesRoute: DashboardConfiguracoesRoute,
+  DashboardCultosRoute: DashboardCultosRoute,
   DashboardEscalasRoute: DashboardEscalasRoute,
   DashboardMensagensRoute: DashboardMensagensRoute,
   DashboardMinisteriosRoute: DashboardMinisteriosRoute,
