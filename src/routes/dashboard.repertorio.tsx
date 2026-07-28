@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import {
-  Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil, ListMusic, ArrowLeft, X,
+  Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil, ListMusic, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { importSongFromAI } from "@/lib/songs.functions";
 import { importSpotifyPlaylist } from "@/lib/spotify.functions";
-import {
-  searchTracks, suggestGospel, resolveMusicLinks, type SearchedTrack,
-} from "@/lib/music-search.functions";
+import { resolveMusicLinks } from "@/lib/music-search.functions";
 
 export const Route = createFileRoute("/dashboard/repertorio")({
   component: RepertorioPage,
