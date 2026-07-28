@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import {
-  Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil, ListMusic, ArrowLeft, X,
+  Plus, Music, Sparkles, Youtube, Search, Trash2, Pencil, ListMusic, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { importSongFromAI } from "@/lib/songs.functions";
 import { importSpotifyPlaylist } from "@/lib/spotify.functions";
-import {
-  searchTracks, suggestGospel, resolveMusicLinks, type SearchedTrack,
-} from "@/lib/music-search.functions";
+import { resolveMusicLinks } from "@/lib/music-search.functions";
 
 export const Route = createFileRoute("/dashboard/repertorio")({
   component: RepertorioPage,
@@ -171,166 +169,28 @@ function AddSongDialog({
   onOpenChange: (v: boolean) => void;
   onSaved: () => void;
 }) {
-  const [step, setStep] = useState<"search" | "form">("search");
   const [draft, setDraft] = useState<Draft | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    if (editing) { setStep("form"); setDraft(editing); }
-    else { setStep("search"); setDraft(null); }
+    setDraft(editing ?? { title: "" });
   }, [open, editing]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl p-0 gap-0">
-        {step === "search" ? (
-          <SearchStep
-            existing={existing}
-            onManual={() => { setDraft({ title: "" }); setStep("form"); }}
-            onPick={(t) => { setDraft(trackToDraft(t)); setStep("form"); }}
-          />
-        ) : (
-          <FormStep
-            initial={draft ?? { title: "" }}
-            isEdit={!!editing}
-            onBack={editing ? undefined : () => setStep("search")}
-            onSaved={onSaved}
-          />
-        )}
+        <FormStep
+          initial={draft ?? { title: "" }}
+          isEdit={!!editing}
+          onSaved={onSaved}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function trackToDraft(t: SearchedTrack): Draft {
-  return {
-    title: t.title,
-    artist: t.artist,
-    cover_url: t.cover_url,
-    duration_seconds: t.duration,
-    deezer_url: t.deezer_url,
-  };
-}
+// (Search step removed — dialog goes straight to the manual form.)
 
-// ---------- Search step ----------
-
-function SearchStep({
-  existing, onManual, onPick,
-}: {
-  existing: Song[];
-  onManual: () => void;
-  onPick: (t: SearchedTrack) => void;
-}) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<SearchedTrack[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState<SearchedTrack[]>([]);
-  const runSearch = useServerFn(searchTracks);
-  const runSuggest = useServerFn(suggestGospel);
-
-  useEffect(() => {
-    runSuggest().then((r) => setSuggestions(r.tracks)).catch(() => {});
-  }, [runSuggest]);
-
-  useEffect(() => {
-    const term = q.trim();
-    if (!term) { setResults(null); return; }
-    const t = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const r = await runSearch({ data: { query: term } });
-        setResults(r.tracks);
-      } catch (e) {
-        toast.error((e as Error).message);
-      } finally { setLoading(false); }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [q, runSearch]);
-
-  const existingKeys = useMemo(
-    () => new Set(existing.map((s) => `${s.title.toLowerCase()}|${(s.artist ?? "").toLowerCase()}`)),
-    [existing],
-  );
-
-  const shown = results ?? suggestions;
-
-  return (
-    <div className="flex flex-col max-h-[85vh]">
-      <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
-        <DialogTitle className="text-center">Adicionar música ao repertório</DialogTitle>
-        <div className="mt-2 flex items-center justify-center gap-4 text-xs text-muted-foreground">
-          <span className="font-semibold">DEEZER</span>
-          <span className="text-emerald-500 font-semibold">Spotify</span>
-        </div>
-      </DialogHeader>
-
-      <div className="px-6 py-4 border-b border-border">
-        <label className="text-xs text-muted-foreground">Pesquise a música pelo título ou artista</label>
-        <div className="mt-1 relative">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Pesquisar música"
-            className="pl-9"
-          />
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-auto px-6 py-4">
-        <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-          {results ? (loading ? "Buscando..." : `Resultados (${results.length})`) : "Sugestões de músicas"}
-        </div>
-        {shown.length === 0 && !loading ? (
-          <div className="text-sm text-muted-foreground py-6 text-center">Nenhuma faixa encontrada.</div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {shown.map((t, i) => {
-              const dup = existingKeys.has(`${t.title.toLowerCase()}|${t.artist.toLowerCase()}`);
-              return (
-                <button
-                  key={`${t.deezer_url ?? i}`}
-                  onClick={() => onPick(t)}
-                  className="text-left group rounded-xl border border-border p-2 hover:border-primary transition"
-                >
-                  {t.cover_url ? (
-                    <img src={t.cover_url} alt="" className="w-full aspect-square rounded-lg object-cover" />
-                  ) : (
-                    <div className="w-full aspect-square rounded-lg bg-muted flex items-center justify-center">
-                      <Music className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="mt-2 text-sm font-semibold line-clamp-2">{t.title}</div>
-                  <div className="text-xs text-muted-foreground truncate">{t.artist}</div>
-                  <div className="mt-2 text-xs font-medium text-primary flex items-center justify-between">
-                    <span>{dup ? "Já no repertório" : "Adicionar ao repertório →"}</span>
-                    {t.duration ? <span className="text-muted-foreground">{fmtDur(t.duration)}</span> : null}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <button
-        onClick={onManual}
-        className="border-t border-dashed border-primary/40 px-6 py-4 flex items-center gap-3 hover:bg-primary/5 text-left"
-      >
-        <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-          <Plus className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="font-semibold text-primary">Adicione manualmente</div>
-          <div className="text-xs text-muted-foreground">
-            Cadastre sua canção preferida com cifra, links e observações
-          </div>
-        </div>
-      </button>
-    </div>
-  );
-}
 
 // ---------- Form step ----------
 
@@ -470,9 +330,6 @@ function FormStep({
   return (
     <div className="flex flex-col max-h-[85vh]">
       <DialogHeader className="px-6 pt-5 pb-3 border-b border-border flex-row items-center gap-2 space-y-0">
-        {onBack && (
-          <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button>
-        )}
         <DialogTitle className="flex-1">{isEdit ? "Editar música" : "Adicione uma nova música ou versão"}</DialogTitle>
       </DialogHeader>
 

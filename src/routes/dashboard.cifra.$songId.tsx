@@ -41,13 +41,7 @@ function CifraPage() {
           </a>
         )}
       </div>
-      <ChordViewer chords={song.chords ?? ""} originalKey={song.original_key} />
-      {song.lyrics && (
-        <div className="mt-6 rounded-2xl border border-border p-5">
-          <div className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">Letra (para mídia/back)</div>
-          <pre className="whitespace-pre-wrap text-sm leading-relaxed">{song.lyrics}</pre>
-        </div>
-      )}
+      <ChordViewer chords={song.chords ?? ""} lyrics={song.lyrics} originalKey={song.original_key} />
     </DashboardShell>
   );
 }
