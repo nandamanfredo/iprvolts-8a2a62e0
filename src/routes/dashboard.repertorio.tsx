@@ -171,32 +171,21 @@ function AddSongDialog({
   onOpenChange: (v: boolean) => void;
   onSaved: () => void;
 }) {
-  const [step, setStep] = useState<"search" | "form">("search");
   const [draft, setDraft] = useState<Draft | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    if (editing) { setStep("form"); setDraft(editing); }
-    else { setStep("search"); setDraft(null); }
+    setDraft(editing ?? { title: "" });
   }, [open, editing]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl p-0 gap-0">
-        {step === "search" ? (
-          <SearchStep
-            existing={existing}
-            onManual={() => { setDraft({ title: "" }); setStep("form"); }}
-            onPick={(t) => { setDraft(trackToDraft(t)); setStep("form"); }}
-          />
-        ) : (
-          <FormStep
-            initial={draft ?? { title: "" }}
-            isEdit={!!editing}
-            onBack={editing ? undefined : () => setStep("search")}
-            onSaved={onSaved}
-          />
-        )}
+        <FormStep
+          initial={draft ?? { title: "" }}
+          isEdit={!!editing}
+          onSaved={onSaved}
+        />
       </DialogContent>
     </Dialog>
   );
